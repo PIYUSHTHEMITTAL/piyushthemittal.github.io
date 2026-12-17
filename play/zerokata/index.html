@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe Online</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            950: '#0a0f1c',
+                        }
+                    },
+                    animation: {
+                        'pop-in': 'popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in': 'fadeIn 0.25s ease-out forwards',
+                    },
+                    keyframes: {
+                        popIn: {
+                            '0%': { transform: 'scale(0.3)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom animations & utilities */
+        body {
+            background-color: #0a0f1c;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(244, 63, 94, 0.08) 0px, transparent 50%);
+            min-height: 100vh;
+        }
+        .cell-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .cell-btn:not(:disabled):hover {
+            transform: translateY(-2px);
+            background-color: rgba(30, 41, 59, 0.85);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+        .cell-btn:not(:disabled):active {
+            transform: scale(0.95);
+        }
+        .winning-cell-x {
+            background: rgba(56, 189, 248, 0.15) !important;
+            border-color: rgba(56, 189, 248, 0.6) !important;
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
+        }
+        .winning-cell-o {
+            background: rgba(244, 63, 94, 0.15) !important;
+            border-color: rgba(244, 63, 94, 0.6) !important;
+            box-shadow: 0 0 25px rgba(244, 63, 94, 0.25);
+        }
+    </style>
+</head>
+<body class="text-slate-100 font-sans antialiased flex flex-col items-center justify-center p-4 selection:bg-sky-500/30">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main App Container -->
+    <main class="w-full max-w-md mx-auto">
+        
+        <!-- Header -->
+        <header class="text-center mb-6 animate-fade-in">
+            <div class="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700/60 text-xs font-medium text-slate-400 mb-3">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="connection-status">Connecting...</span>
+            </div>
+            <h1 class="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-sky-400 via-indigo-300 to-rose-400 bg-clip-text text-transparent">
+                Tic-Tac-Toe
+            </h1>
+            <p class="text-slate-400 text-sm mt-1">Real-time online multiplayer</p>
+        </header>
+
+        <!-- VIEW 1: LOBBY -->
+        <section id="lobby-view" class="bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-6 shadow-2xl animate-fade-in">
+            <div class="space-y-4">
+                <!-- Create Room -->
+                <button id="btn-create-room" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold shadow-lg shadow-sky-500/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Create Online Room
+                </button>
+
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-slate-800"></div>
+                    <span class="flex-shrink mx-4 text-xs uppercase tracking-wider text-slate-500 font-semibold">or join friend</span>
+                    <div class="flex-grow border-t border-slate-800"></div>
+                </div>
+
+                <!-- Join Room -->
+                <form id="join-room-form" class="flex gap-2">
+                    <input id="input-room-code" type="text" maxlength="6" placeholder="ENTER CODE" autocomplete="off"
+                        class="flex-1 bg-slate-950/70 border border-slate-700/80 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 rounded-xl px-4 py-3 text-center font-mono text-lg tracking-widest uppercase text-white placeholder-slate-600 outline-none transition-all">
+                    <button type="submit" id="btn-join-room" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold transition-all active:scale-95">
+                        Join
+                    </button>
+                </form>
+
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-slate-800"></div>
+                    <span class="flex-shrink mx-4 text-xs uppercase tracking-wider text-slate-500 font-semibold">offline</span>
+                    <div class="flex-grow border-t border-slate-800"></div>
+                </div>
+
+                <!-- Local Pass & Play -->
+                <button id="btn-local-mode" class="w-full py-3 px-5 rounded-2xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 text-slate-200 font-medium transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                    Play Locally (Pass & Play)
+                </button>
+            </div>
+        </section>
+
+        <!-- VIEW 2: GAME ARENA -->
+        <section id="game-view" class="hidden space-y-4 animate-fade-in">
+            
+            <!-- Room Info Bar (Hidden in local mode) -->
+            <div id="room-info-bar" class="bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-2xl p-3 flex items-center justify-between shadow-lg">
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Room</span>
+                    <span id="display-room-code" class="font-mono text-lg font-bold tracking-widest text-sky-400 bg-sky-500/10 px-3 py-1 rounded-lg border border-sky-500/20">------</span>
+                </div>
+                <button id="btn-copy-code" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition-all active:scale-95 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Copy Code
+                </button>
+            </div>
+
+            <!-- Scoreboard -->
+            <div class="grid grid-cols-3 gap-3">
+                <div id="card-player-x" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 text-center transition-all">
+                    <div class="text-xs font-bold text-sky-400 uppercase tracking-wider flex items-center justify-center gap-1">
+                        <span>X</span>
+                        <span id="badge-you-x" class="hidden text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded-full">YOU</span>
+                    </div>
+                    <div id="score-x" class="text-2xl font-extrabold text-white mt-0.5">0</div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 text-center">
+                    <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Draws</div>
+                    <div id="score-draws" class="text-2xl font-extrabold text-slate-200 mt-0.5">0</div>
+                </div>
+                <div id="card-player-o" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 text-center transition-all">
+                    <div class="text-xs font-bold text-rose-400 uppercase tracking-wider flex items-center justify-center gap-1">
+                        <span>O</span>
+                        <span id="badge-you-o" class="hidden text-[10px] bg-rose-500/20 text-rose-300 px-1.5 py-0.5 rounded-full">YOU</span>
+                    </div>
+                    <div id="score-o" class="text-2xl font-extrabold text-white mt-0.5">0</div>
+                </div>
+            </div>
+
+            <!-- Status Indicator -->
+            <div id="status-banner" class="bg-slate-900/60 border border-slate-800 rounded-2xl py-2.5 px-4 text-center font-medium text-sm text-slate-300 transition-all">
+                Waiting for opponent...
+            </div>
+
+            <!-- 3x3 Game Board -->
+            <div class="bg-slate-900/80 backdrop-blur-xl border border-slate-800 rounded-3xl p-4 shadow-2xl">
+                <div id="board" class="grid grid-cols-3 gap-3 aspect-square">
+                    <!-- 9 cells generated dynamically by JS -->
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex gap-3 pt-1">
+                <button id="btn-rematch" class="flex-1 py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-400 hover:to-sky-400 text-white font-semibold shadow-lg shadow-indigo-500/20 transition-all active:scale-95 disabled:opacity-40 disabled:pointer-events-none">
+                    Rematch
+                </button>
+                <button id="btn-leave-room" class="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/30 border border-slate-700 text-slate-300 font-semibold transition-all active:scale-95">
+                    Leave
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Firebase SDK & Game Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Initialization (Mandatory Rules) ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let firebaseReady = false;
+
+        try {
+            const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+            if (firebaseConfig) {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                firebaseReady = true;
+            }
+        } catch (err) {
+            console.error("Firebase init error:", err);
+        }
+
+        // Authenticate FIRST before any Firestore operations
+        const initAuth = async () => {
+            if (!firebaseReady) {
+                setConnectionStatus("Local mode only", "amber");
+                return;
+            }
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Auth error:", err);
+                setConnectionStatus("Offline", "rose");
+            }
+        };
+
+        if (auth) {
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                if (user) {
+                    setConnectionStatus("Online & Ready", "emerald");
+                }
+            });
+            initAuth();
+        }
+
+        // --- App State ---
+        const WIN_PATTERNS = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Cols
+            [0, 4, 8], [2, 4, 6]             // Diagonals
+        ];
+
+        let state = {
+            mode: null, // 'online' | 'local'
+            roomCode: null,
+            mySymbol: null, // 'X' | 'O' | null (in local mode)
+            unsubscribe: null,
+            game: {
+                board: Array(9).fill(null),
+                turn: 'X',
+                winner: null,
+                winningLine: [],
+                scores: { X: 0, O: 0, draws: 0 },
+                status: 'waiting', // 'waiting' | 'playing' | 'finished'
+                playerX: null,
+                playerO: null
+            }
+        };
+
+        // --- DOM Elements ---
+        const el = {
+            lobbyView: document.getElementById('lobby-view'),
+            gameView: document.getElementById('game-view'),
+            connStatus: document.getElementById('connection-status'),
+            btnCreate: document.getElementById('btn-create-room'),
+            joinForm: document.getElementById('join-room-form'),
+            inputCode: document.getElementById('input-room-code'),
+            btnLocal: document.getElementById('btn-local-mode'),
+            roomInfoBar: document.getElementById('room-info-bar'),
+            displayCode: document.getElementById('display-room-code'),
+            btnCopy: document.getElementById('btn-copy-code'),
+            scoreX: document.getElementById('score-x'),
+            scoreO: document.getElementById('score-o'),
+            scoreDraws: document.getElementById('score-draws'),
+            cardX: document.getElementById('card-player-x'),
+            cardO: document.getElementById('card-player-o'),
+            badgeYouX: document.getElementById('badge-you-x'),
+            badgeYouO: document.getElementById('badge-you-o'),
+            statusBanner: document.getElementById('status-banner'),
+            board: document.getElementById('board'),
+            btnRematch: document.getElementById('btn-rematch'),
+            btnLeave: document.getElementById('btn-leave-room'),
+            toastContainer: document.getElementById('toast-container')
+        };
+
+        // --- UI Helpers ---
+        function setConnectionStatus(text, color) {
+            el.connStatus.textContent = text;
+            const dot = el.connStatus.previousElementSibling;
+            dot.className = `w-2 h-2 rounded-full bg-${color}-400 ${color === 'emerald' ? 'animate-pulse' : ''}`;
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 border-slate-700 text-slate-100',
+                success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+                error: 'bg-rose-950/90 border-rose-500/40 text-rose-200'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-sm font-medium shadow-xl backdrop-blur-md animate-fade-in ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            el.toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 200);
+            }, 3000);
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function getSvgSymbol(symbol) {
+            if (symbol === 'X') {
+                return `<svg class="w-12 h-12 sm:w-14 sm:h-14 text-sky-400 animate-pop-in drop-shadow-[0_0_8px_rgba(56,189,248,0.5)]" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>`;
+            }
+            if (symbol === 'O') {
+                return `<svg class="w-12 h-12 sm:w-14 sm:h-14 text-rose-400 animate-pop-in drop-shadow-[0_0_8px_rgba(244,63,94,0.5)]" fill="none" stroke="currentColor" stroke-width="3.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></svg>`;
+            }
+            return '';
+        }
+
+        function checkWinner(board) {
+            for (const line of WIN_PATTERNS) {
+                const [a, b, c] = line;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return { winner: board[a], line };
+                }
+            }
+            if (board.every(cell => cell !== null)) {
+                return { winner: 'draw', line: [] };
+            }
+            return { winner: null, line: [] };
+        }
+
+        // --- Render Functions ---
+        function switchView(view) {
+            if (view === 'game') {
+                el.lobbyView.classList.add('hidden');
+                el.gameView.classList.remove('hidden');
+            } else {
+                el.gameView.classList.add('hidden');
+                el.lobbyView.classList.remove('hidden');
+            }
+        }
+
+        function renderGame() {
+            const g = state.game;
+
+            // Room Info Bar
+            if (state.mode === 'online') {
+                el.roomInfoBar.classList.remove('hidden');
+                el.displayCode.textContent = state.roomCode;
+                el.badgeYouX.classList.toggle('hidden', state.mySymbol !== 'X');
+                el.badgeYouO.classList.toggle('hidden', state.mySymbol !== 'O');
+            } else {
+                el.roomInfoBar.classList.add('hidden');
+                el.badgeYouX.classList.add('hidden');
+                el.badgeYouO.classList.add('hidden');
+            }
+
+            // Scores
+            el.scoreX.textContent = g.scores?.X ?? 0;
+            el.scoreO.textContent = g.scores?.O ?? 0;
+            el.scoreDraws.textContent = g.scores?.draws ?? 0;
+
+            // Active turn highlight on scoreboard cards
+            el.cardX.classList.toggle('border-sky-500/70', g.status === 'playing' && g.turn === 'X');
+            el.cardX.classList.toggle('shadow-[0_0_15px_rgba(56,189,248,0.15)]', g.status === 'playing' && g.turn === 'X');
+            el.cardO.classList.toggle('border-rose-500/70', g.status === 'playing' && g.turn === 'O');
+            el.cardO.classList.toggle('shadow-[0_0_15px_rgba(244,63,94,0.15)]', g.status === 'playing' && g.turn === 'O');
+
+            // Status Banner
+            if (g.status === 'waiting') {
+                el.statusBanner.innerHTML = `<span class="inline-flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>Waiting for Player O to join...</span>`;
+                el.statusBanner.className = "bg-amber-500/10 border border-amber-500/30 rounded-2xl py-2.5 px-4 text-center font-medium text-sm text-amber-200";
+            } else if (g.status === 'finished') {
+                if (g.winner === 'draw') {
+                    el.statusBanner.textContent = "It's a Draw!";
+                    el.statusBanner.className = "bg-slate-800 border border-slate-600 rounded-2xl py-2.5 px-4 text-center font-bold text-sm text-slate-200";
+                } else {
+                    const isMe = state.mode === 'online' && g.winner === state.mySymbol;
+                    const colorClass = g.winner === 'X' ? 'bg-sky-500/15 border-sky-500/40 text-sky-300' : 'bg-rose-500/15 border-rose-500/40 text-rose-300';
+                    el.statusBanner.textContent = isMe ? `🎉 You Win (${g.winner})!` : `Player ${g.winner} Wins!`;
+                    el.statusBanner.className = `${colorClass} border rounded-2xl py-2.5 px-4 text-center font-bold text-sm`;
+                }
+            } else {
+                const isMyTurn = state.mode === 'local' || g.turn === state.mySymbol;
+                const turnColor = g.turn === 'X' ? 'text-sky-400' : 'text-rose-400';
+                el.statusBanner.innerHTML = state.mode === 'local'
+                    ? `Player <span class="font-bold ${turnColor}">${g.turn}</span>'s turn`
+                    : (isMyTurn ? `<span class="font-bold ${turnColor}">Your Turn (${g.turn})</span>` : `Opponent's Turn (${g.turn})...`);
+                el.statusBanner.className = "bg-slate-900/80 border border-slate-700/80 rounded-2xl py-2.5 px-4 text-center font-medium text-sm text-slate-200";
+            }
+
+            // Rematch Button State
+            el.btnRematch.disabled = g.status === 'waiting';
+
+            // Render 3x3 Board
+            el.board.innerHTML = '';
+            const canInteract = g.status === 'playing' && (state.mode === 'local' || g.turn === state.mySymbol);
+
+            g.board.forEach((cell, idx) => {
+                const btn = document.createElement('button');
+                const isWinningCell = g.winningLine && g.winningLine.includes(idx);
+                let extraClass = '';
+                if (isWinningCell) {
+                    extraClass = g.winner === 'X' ? 'winning-cell-x' : 'winning-cell-o';
+                }
+
+                btn.className = `cell-btn aspect-square rounded-2xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-center focus:outline-none ${extraClass}`;
+                btn.disabled = !canInteract || cell !== null;
+                btn.innerHTML = getSvgSymbol(cell);
+                btn.setAttribute('aria-label', `Cell ${idx + 1}`);
+                btn.addEventListener('click', () => handleCellClick(idx));
+                el.board.appendChild(btn);
+            });
+        }
+
+        // --- Room & Game Actions ---
+        function getRoomDocRef(code) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'tictactoe_rooms', code);
+        }
+
+        async function createOnlineRoom() {
+            if (!firebaseReady || !currentUser) {
+                showToast("Connecting to server, please wait...", "error");
+                return;
+            }
+            const code = generateRoomCode();
+            const roomRef = getRoomDocRef(code);
+
+            const initialData = {
+                board: Array(9).fill(null),
+                turn: 'X',
+                winner: null,
+                winningLine: [],
+                scores: { X: 0, O: 0, draws: 0 },
+                status: 'waiting',
+                playerX: currentUser.uid,
+                playerO: null,
+                createdAt: Date.now()
+            };
+
+            try {
+                await setDoc(roomRef, initialData);
+                state.mode = 'online';
+                state.roomCode = code;
+                state.mySymbol = 'X';
+                subscribeToRoom(code);
+                switchView('game');
+                showToast(`Room ${code} created! Share it with your friend.`, "success");
+            } catch (err) {
+                console.error("Create room error:", err);
+                showToast("Failed to create room.", "error");
+            }
+        }
+
+        async function joinOnlineRoom(code) {
+            if (!firebaseReady || !currentUser) {
+                showToast("Connecting to server, please wait...", "error");
+                return;
+            }
+            const cleanCode = code.trim().toUpperCase();
+            if (cleanCode.length < 4) {
+                showToast("Please enter a valid room code.", "error");
+                return;
+            }
+
+            const roomRef = getRoomDocRef(cleanCode);
+            try {
+                const snap = await getDoc(roomRef);
+                if (!snap.exists()) {
+                    showToast("Room not found! Check the code.", "error");
+                    return;
+                }
+                const data = snap.data();
+
+                if (data.playerX === currentUser.uid) {
+                    state.mySymbol = 'X';
+                } else if (data.playerO === currentUser.uid) {
+                    state.mySymbol = 'O';
+                } else if (!data.playerO) {
+                    await updateDoc(roomRef, {
+                        playerO: currentUser.uid,
+                        status: 'playing'
+                    });
+                    state.mySymbol = 'O';
+                } else {
+                    showToast("This room is already full.", "error");
+                    return;
+                }
+
+                state.mode = 'online';
+                state.roomCode = cleanCode;
+                subscribeToRoom(cleanCode);
+                switchView('game');
+                showToast(`Joined room ${cleanCode}!`, "success");
+            } catch (err) {
+                console.error("Join room error:", err);
+                showToast("Failed to join room.", "error");
+            }
+        }
+
+        function subscribeToRoom(code) {
+            if (state.unsubscribe) state.unsubscribe();
+            const roomRef = getRoomDocRef(code);
+            state.unsubscribe = onSnapshot(roomRef, (snap) => {
+                if (snap.exists()) {
+                    state.game = snap.data();
+                    renderGame();
+                } else {
+                    showToast("Room was closed.", "error");
+                    leaveRoom();
+                }
+            }, (err) => {
+                console.error("Snapshot error:", err);
+                showToast("Connection lost.", "error");
+            });
+        }
+
+        async function handleCellClick(index) {
+            const g = state.game;
+            if (g.status !== 'playing' || g.board[index] !== null) return;
+            if (state.mode === 'online' && g.turn !== state.mySymbol) return;
+
+            const newBoard = [...g.board];
+            newBoard[index] = g.turn;
+
+            const { winner, line } = checkWinner(newBoard);
+            const newScores = { ...g.scores };
+            let newStatus = 'playing';
+            let nextTurn = g.turn === 'X' ? 'O' : 'X';
+
+            if (winner) {
+                newStatus = 'finished';
+                if (winner === 'draw') newScores.draws += 1;
+                else newScores[winner] += 1;
+            }
+
+            if (state.mode === 'local') {
+                state.game = {
+                    ...g,
+                    board: newBoard,
+                    turn: nextTurn,
+                    winner,
+                    winningLine: line,
+                    scores: newScores,
+                    status: newStatus
+                };
+                renderGame();
+            } else {
+                const roomRef = getRoomDocRef(state.roomCode);
+                try {
+                    await updateDoc(roomRef, {
+                        board: newBoard,
+                        turn: nextTurn,
+                        winner: winner || null,
+                        winningLine: line,
+                        scores: newScores,
+                        status: newStatus
+                    });
+                } catch (err) {
+                    console.error("Move error:", err);
+                    showToast("Failed to sync move.", "error");
+                }
+            }
+        }
+
+        async function handleRematch() {
+            const g = state.game;
+            // Alternate who starts next round
+            const nextStarter = g.winner === 'X' ? 'O' : 'X';
+
+            if (state.mode === 'local') {
+                state.game = {
+                    ...g,
+                    board: Array(9).fill(null),
+                    turn: nextStarter,
+                    winner: null,
+                    winningLine: [],
+                    status: 'playing'
+                };
+                renderGame();
+            } else {
+                const roomRef = getRoomDocRef(state.roomCode);
+                try {
+                    await updateDoc(roomRef, {
+                        board: Array(9).fill(null),
+                        turn: nextStarter,
+                        winner: null,
+                        winningLine: [],
+                        status: g.playerO ? 'playing' : 'waiting'
+                    });
+                } catch (err) {
+                    console.error("Rematch error:", err);
+                    showToast("Failed to start rematch.", "error");
+                }
+            }
+        }
+
+        function startLocalMode() {
+            state.mode = 'local';
+            state.roomCode = null;
+            state.mySymbol = null;
+            state.game = {
+                board: Array(9).fill(null),
+                turn: 'X',
+                winner: null,
+                winningLine: [],
+                scores: { X: 0, O: 0, draws: 0 },
+                status: 'playing'
+            };
+            switchView('game');
+            renderGame();
+        }
+
+        function leaveRoom() {
+            if (state.unsubscribe) {
+                state.unsubscribe();
+                state.unsubscribe = null;
+            }
+            state.mode = null;
+            state.roomCode = null;
+            state.mySymbol = null;
+            el.inputCode.value = '';
+            switchView('lobby');
+        }
+
+        // --- Event Listeners ---
+        el.btnCreate.addEventListener('click', createOnlineRoom);
+        el.joinForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            joinOnlineRoom(el.inputCode.value);
+        });
+        el.btnLocal.addEventListener('click', startLocalMode);
+        el.btnRematch.addEventListener('click', handleRematch);
+        el.btnLeave.addEventListener('click', leaveRoom);
+        el.btnCopy.addEventListener('click', async () => {
+            if (!state.roomCode) return;
+            try {
+                await navigator.clipboard.writeText(state.roomCode);
+                showToast("Room code copied!", "success");
+            } catch {
+                showToast(`Code: ${state.roomCode}`, "info");
+            }
+        });
+    </script>
+</body>
+</html>
