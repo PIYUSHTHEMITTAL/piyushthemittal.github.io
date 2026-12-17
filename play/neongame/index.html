@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Vault — Single-Player Reflex &amp; Memory Game</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --card: #111827;
+      --panel: #0b1020;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #172554 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      letter-spacing: 0.4px;
+    }
+
+    .icon-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 16px;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .status-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 0.92rem;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .status-box.watch { border-color: rgba(168, 85, 247, 0.5); color: #e9d5ff; }
+    .status-box.play  { border-color: rgba(56, 189, 248, 0.55); color: #bae6fd; }
+    .status-box.good  { border-color: rgba(34, 197, 94, 0.55); color: #bbf7d0; }
+    .status-box.bad   { border-color: rgba(239, 68, 68, 0.6); color: #fecaca; }
+
+    .timer-track {
+      width: 100%;
+      height: 7px;
+      background: var(--panel);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.08s linear;
+    }
+
+    .vault-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .pad {
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      border: 1px solid #263248;
+      background: #0d1426;
+      color: #cbd5e1;
+      font-size: 1.25rem;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.08s, filter 0.12s, box-shadow 0.12s, background 0.12s;
+    }
+
+    .pad span.key-hint {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .pad:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #131e38;
+    }
+
+    .pad:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .pad:disabled {
+      cursor: default;
+    }
+
+    .pad.lit {
+      background: linear-gradient(145deg, #38bdf8, #818cf8);
+      color: #070b14;
+      border-color: #e0f2fe;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.7);
+      transform: scale(1.03);
+    }
+    .pad.lit span.key-hint { color: #0f172a; }
+
+    .pad.hit-ok {
+      background: rgba(34, 197, 94, 0.25);
+      border-color: var(--ok);
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.4);
+    }
+
+    .pad.hit-bad {
+      background: rgba(239, 68, 68, 0.3);
+      border-color: var(--bad);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.5);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+    }
+    .btn:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      flex: 0 0 auto;
+      padding: 12px 14px;
+    }
+    .btn-ghost:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <div class="top-bar">
+      <h1>Neon Vault</h1>
+      <button class="icon-btn" id="soundBtn" onclick="toggleSound()">🔊 Sound On</button>
+    </div>
+    <p class="subtitle">Memorize the lock flash, then repeat before time runs out (Keys 1–9 work too).</p>
+
+    <div class="hud">
+      <div class="stat">
+        <div class="stat-label">Level</div>
+        <div class="stat-val" id="levelVal">1</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Score</div>
+        <div class="stat-val" id="scoreVal">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Streak</div>
+        <div class="stat-val" id="streakVal">0x</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Best</div>
+        <div class="stat-val" id="bestVal">0</div>
+      </div>
+    </div>
+
+    <div class="status-box" id="statusBox">Press Start to crack the vault.</div>
+
+    <div class="timer-track">
+      <div class="timer-fill" id="timerFill"></div>
+    </div>
+
+    <div class="vault-grid" id="grid"></div>
+
+    <div class="actions">
+      <button class="btn" id="startBtn" onclick="startGame()">Start Vault Run</button>
+      <button class="btn btn-ghost" id="replayBtn" onclick="replaySequence()" disabled title="Replay sequence (-50 pts)">Replay</button>
+    </div>
+  </div>
+
+  <script>
+    const PADS = 9;
+    const NOTES = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25, 587.33];
+
+    let sequence = [];
+    let playerIndex = 0;
+    let level = 1;
+    let score = 0;
+    let streak = 0;
+    let best = Number(localStorage.getItem("neon_vault_best") || 0);
+    let phase = "idle"; // "idle" | "showing" | "input" | "gameover"
+
+    let timerInterval = null;
+    let stepDeadline = 0;
+    let stepDuration = 2200;
+    let soundOn = true;
+    let audioCtx = null;
+
+    const gridEl = document.getElementById("grid");
+    const levelVal = document.getElementById("levelVal");
+    const scoreVal = document.getElementById("scoreVal");
+    const streakVal = document.getElementById("streakVal");
+    const bestVal = document.getElementById("bestVal");
+    const statusBox = document.getElementById("statusBox");
+    const timerFill = document.getElementById("timerFill");
+    const startBtn = document.getElementById("startBtn");
+    const replayBtn = document.getElementById("replayBtn");
+    const soundBtn = document.getElementById("soundBtn");
+
+    function initAudio() {
+      if (!soundOn) return null;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function tone(freq, dur, type = "sine", delay = 0, vol = 0.13) {
+      const ctx = initAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? "🔊 Sound On" : "🔇 Muted";
+      if (soundOn) tone(520, 0.08, "triangle", 0, 0.12);
+    }
+
+    function buildGrid() {
+      gridEl.innerHTML = "";
+      for (let i = 0; i < PADS; i++) {
+        const btn = document.createElement("button");
+        btn.className = "pad";
+        btn.dataset.idx = i;
+        btn.innerHTML = `${i + 1}<span class="key-hint">Key ${i + 1}</span>`;
+        btn.disabled = true;
+        btn.onclick = () => handlePadInput(i);
+        gridEl.appendChild(btn);
+      }
+    }
+
+    function setPadsDisabled(disabled) {
+      gridEl.querySelectorAll(".pad").forEach(p => { p.disabled = disabled; });
+    }
+
+    function flashPad(idx, ms = 320, cls = "lit") {
+      const pad = gridEl.querySelector(`.pad[data-idx="${idx}"]`);
+      if (!pad) return;
+      pad.classList.add(cls);
+      tone(NOTES[idx], ms / 1000, "triangle", 0, 0.14);
+      setTimeout(() => pad.classList.remove(cls), ms);
+    }
+
+    function setStatus(msg, mode = "") {
+      statusBox.textContent = msg;
+      statusBox.className = "status-box" + (mode ? " " + mode : "");
+    }
+
+    function updateHud() {
+      levelVal.textContent = level;
+      scoreVal.textContent = score;
+      streakVal.textContent = `${streak}x`;
+      if (score > best) {
+        best = score;
+        localStorage.setItem("neon_vault_best", String(best));
+      }
+      bestVal.textContent = best;
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerFill.style.width = "100%";
+    }
+
+    function startStepTimer() {
+      stopTimer();
+      stepDuration = Math.max(850, 2300 - (level - 1) * 110);
+      stepDeadline = performance.now() + stepDuration;
+
+      timerInterval = setInterval(() => {
+        const left = Math.max(0, stepDeadline - performance.now());
+        const pct = (left / stepDuration) * 100;
+        timerFill.style.width = `${pct}%`;
+        if (left <= 0) {
+          stopTimer();
+          endRun("Time expired on the lock timer!");
+        }
+      }, 50);
+    }
+
+    function sleep(ms) {
+      return new Promise(res => setTimeout(res, ms));
+    }
+
+    async function playSequence() {
+      phase = "showing";
+      setPadsDisabled(true);
+      replayBtn.disabled = true;
+      startBtn.disabled = true;
+      stopTimer();
+
+      setStatus(`Level ${level}: Watch the ${sequence.length}-step lock pattern...`, "watch");
+      await sleep(450);
+
+      const flashMs = Math.max(200, 420 - (level - 1) * 18);
+      const gapMs = Math.max(120, 210 - (level - 1) * 8);
+
+      for (const idx of sequence) {
+        if (phase !== "showing") return;
+        flashPad(idx, flashMs, "lit");
+        await sleep(flashMs + gapMs);
+      }
+
+      if (phase !== "showing") return;
+      phase = "input";
+      playerIndex = 0;
+      setPadsDisabled(false);
+      replayBtn.disabled = score < 50;
+      setStatus(`Your turn! Repeat steps 1 of ${sequence.length}`, "play");
+      startStepTimer();
+    }
+
+    function nextPad() {
+      const prev = sequence[sequence.length - 1];
+      let candidate = Math.floor(Math.random() * PADS);
+      if (sequence.length > 0 && candidate === prev && Math.random() < 0.65) {
+        candidate = (candidate + 1 + Math.floor(Math.random() * (PADS - 1))) % PADS;
+      }
+      return candidate;
+    }
+
+    async function startGame() {
+      initAudio();
+      level = 1;
+      score = 0;
+      streak = 0;
+      sequence = [nextPad(), nextPad(), nextPad()];
+      updateHud();
+      await playSequence();
+    }
+
+    async function replaySequence() {
+      if (phase !== "input" || score < 50) return;
+      score -= 50;
+      updateHud();
+      await playSequence();
+    }
+
+    async function handlePadInput(idx) {
+      if (phase !== "input") return;
+
+      const expected = sequence[playerIndex];
+      if (idx === expected) {
+        flashPad(idx, 180, "hit-ok");
+        streak++;
+        const gained = (25 + level * 10) * (1 + Math.floor(streak / 5) * 0.25);
+        score += Math.round(gained);
+        playerIndex++;
+        updateHud();
+
+        if (playerIndex === sequence.length) {
+          stopTimer();
+          phase = "showing";
+          setPadsDisabled(true);
+          replayBtn.disabled = true;
+          score += level * 50;
+          level++;
+          updateHud();
+          tone(659.25, 0.12, "triangle", 0, 0.15);
+          tone(880, 0.2, "triangle", 0.1, 0.15);
+          setStatus(`Vault layer unlocked! Advancing to Level ${level}...`, "good");
+          await sleep(750);
+          sequence.push(nextPad());
+          await playSequence();
+        } else {
+          setStatus(`Step ${playerIndex + 1} of ${sequence.length} — keep going!`, "play");
+          startStepTimer();
+        }
+      } else {
+        const pad = gridEl.querySelector(`.pad[data-idx="${idx}"]`);
+        if (pad) {
+          pad.classList.add("hit-bad");
+          setTimeout(() => pad.classList.remove("hit-bad"), 380);
+        }
+        endRun(`Wrong pad! Expected pad ${expected + 1}, pressed ${idx + 1}.`);
+      }
+    }
+
+    function endRun(reason) {
+      stopTimer();
+      phase = "gameover";
+      streak = 0;
+      updateHud();
+      setPadsDisabled(true);
+      replayBtn.disabled = true;
+      startBtn.disabled = false;
+      startBtn.textContent = "Play Again";
+      tone(190, 0.22, "sawtooth", 0, 0.14);
+      tone(130, 0.3, "sawtooth", 0.16, 0.14);
+      setStatus(`Lockout! ${reason} Final Score: ${score}`, "bad");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key >= "1" && e.key <= "9") {
+        const idx = Number(e.key) - 1;
+        if (phase === "input") handlePadInput(idx);
+      }
+    });
+
+    buildGrid();
+    updateHud();
+  </script>
+</body>
+</html>
