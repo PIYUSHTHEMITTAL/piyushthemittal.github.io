@@ -38,7 +38,7 @@
 
     .container {
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -46,21 +46,79 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
 
-    h1 {
-      text-align: center;
-      font-size: 1.8rem;
-      letter-spacing: 0.5px;
-      margin-bottom: 4px;
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
+    h1 {
+      font-size: 1.75rem;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sound-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .sound-btn:hover { border-color: var(--accent); background: var(--cell-hover); }
+
     .subtitle {
-      text-align: center;
       color: var(--muted);
       font-size: 0.9rem;
-      margin-bottom: 20px;
+      margin: 4px 0 18px;
     }
 
     .hidden { display: none !important; }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .local-names-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    input.code-input {
+      width: auto;
+      flex: 1;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-align: center;
+      font-size: 1rem;
+    }
 
     .btn {
       width: 100%;
@@ -115,21 +173,6 @@
       gap: 8px;
     }
 
-    input[type="text"] {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 1rem;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      text-align: center;
-      outline: none;
-    }
-    input[type="text"]:focus { border-color: var(--accent); }
-
     .room-box {
       background: var(--bg);
       border: 1px dashed var(--accent);
@@ -178,7 +221,13 @@
       padding: 10px 6px;
       text-align: center;
     }
-    .score-label { font-size: 0.75rem; color: var(--muted); }
+    .score-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .score-val { font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
     .x-text { color: var(--x-color); }
     .o-text { color: var(--o-color); }
@@ -231,31 +280,43 @@
       border-radius: 999px;
       background: #334155;
       color: var(--text);
-      margin-left: 6px;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>ZeroKata <span class="badge" id="modeBadge">Lobby</span></h1>
+    <div class="header-top">
+      <h1>ZeroKata <span class="badge" id="modeBadge">Lobby</span></h1>
+      <button class="sound-btn" id="soundToggleBtn" onclick="toggleSound()" title="Toggle sound effects">🔊 Sound On</button>
+    </div>
     <p class="subtitle">Online Multiplayer Tic-Tac-Toe</p>
 
     <!-- LOBBY VIEW -->
     <div id="lobbyView">
       <div id="lobbyError" class="status error hidden"></div>
 
+      <div class="field-group">
+        <label class="field-label" for="myNameInput">Your Name</label>
+        <input type="text" id="myNameInput" maxlength="16" placeholder="Enter your name (e.g. Piyush)" />
+      </div>
+
       <button class="btn" id="createBtn" onclick="createRoom()">Create Online Room</button>
 
       <div class="divider">OR JOIN A FRIEND</div>
 
       <div class="join-row">
-        <input type="text" id="joinCodeInput" maxlength="6" placeholder="CODE" />
+        <input type="text" class="code-input" id="joinCodeInput" maxlength="6" placeholder="CODE" />
         <button class="btn" style="width:auto; padding:0 20px;" id="joinBtn" onclick="joinRoom()">Join</button>
       </div>
 
-      <div class="divider">OR</div>
+      <div class="divider">OR PLAY LOCALLY (PASS &amp; PLAY)</div>
 
-      <button class="btn btn-secondary" onclick="startLocal()">Play Locally (Pass &amp; Play)</button>
+      <div class="local-names-grid">
+        <input type="text" id="localXInput" maxlength="16" placeholder="Player X name" />
+        <input type="text" id="localOInput" maxlength="16" placeholder="Player O name" />
+      </div>
+      <button class="btn btn-secondary" onclick="startLocal()">Start Local Match</button>
     </div>
 
     <!-- WAITING VIEW -->
@@ -308,12 +369,17 @@
     let mode = "lobby"; // "online" | "local"
     let mySymbol = "X";
     let roomCode = "";
+    let playerNames = { X: "Player X", O: "Player O" };
 
     let board = Array(9).fill(null);
     let currentTurn = "X";
     let gameOver = false;
     let winLine = [];
     let scores = { X: 0, O: 0, D: 0 };
+
+    // Sound state (Web Audio API - no external audio files needed)
+    let soundEnabled = true;
+    let audioCtx = null;
 
     // DOM refs
     const lobbyView = document.getElementById("lobbyView");
@@ -327,6 +393,71 @@
     const boardEl = document.getElementById("board");
     const rematchBtn = document.getElementById("rematchBtn");
     const joinCodeInput = document.getElementById("joinCodeInput");
+    const myNameInput = document.getElementById("myNameInput");
+    const localXInput = document.getElementById("localXInput");
+    const localOInput = document.getElementById("localOInput");
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+
+    function getAudioContext() {
+      if (!soundEnabled) return null;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", delay = 0, gainPeak = 0.14) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    function soundMove(sym) {
+      if (sym === "X") {
+        playTone(520, 0.09, "triangle", 0, 0.14);
+      } else {
+        playTone(390, 0.09, "sine", 0, 0.14);
+      }
+    }
+
+    function soundWin() {
+      playTone(523.25, 0.14, "triangle", 0, 0.16);
+      playTone(659.25, 0.14, "triangle", 0.11, 0.16);
+      playTone(783.99, 0.28, "triangle", 0.22, 0.18);
+    }
+
+    function soundDraw() {
+      playTone(360, 0.15, "sine", 0, 0.12);
+      playTone(300, 0.22, "sine", 0.14, 0.12);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? "🔊 Sound On" : "🔇 Muted";
+      if (soundEnabled) playTone(580, 0.08, "triangle", 0, 0.12);
+    }
+
+    function cleanName(raw, fallback) {
+      const trimmed = (raw || "").trim().replace(/\s+/g, " ");
+      return trimmed ? trimmed.slice(0, 16) : fallback;
+    }
 
     function showView(name) {
       lobbyView.classList.toggle("hidden", name !== "lobby");
@@ -362,10 +493,15 @@
 
     // ---------- ONLINE: CREATE ROOM (HOST = X) ----------
     function createRoom() {
+      getAudioContext();
       cleanupPeer();
       mode = "online";
       mySymbol = "X";
       roomCode = randomCode();
+      playerNames = {
+        X: cleanName(myNameInput.value, "Host (X)"),
+        O: "Friend (O)"
+      };
 
       document.getElementById("createBtn").disabled = true;
       displayRoomCode.textContent = roomCode;
@@ -383,6 +519,9 @@
         if (conn) { incoming.close(); return; }
         conn = incoming;
         setupConnection();
+        conn.on("open", () => {
+          conn.send({ type: "hello", name: playerNames.X });
+        });
         resetMatchState(true);
         showView("game");
         updateUI();
@@ -390,7 +529,7 @@
 
       peer.on("error", (err) => {
         if (err.type === "unavailable-id") {
-          createRoom(); // Retry with new code
+          createRoom();
         } else {
           showView("lobby");
           modeBadge.textContent = "Lobby";
@@ -407,10 +546,15 @@
         return;
       }
 
+      getAudioContext();
       cleanupPeer();
       mode = "online";
       mySymbol = "O";
       roomCode = code;
+      playerNames = {
+        X: "Host (X)",
+        O: cleanName(myNameInput.value, "Guest (O)")
+      };
 
       document.getElementById("joinBtn").disabled = true;
       lobbyError.classList.add("hidden");
@@ -432,6 +576,7 @@
         conn.on("open", () => {
           clearTimeout(timeout);
           setupConnection();
+          conn.send({ type: "hello", name: playerNames.O });
           resetMatchState(true);
           showView("game");
           updateUI();
@@ -447,7 +592,11 @@
 
     function setupConnection() {
       conn.on("data", (data) => {
-        if (data.type === "move") {
+        if (data.type === "hello" && data.name) {
+          const remoteSym = mySymbol === "X" ? "O" : "X";
+          playerNames[remoteSym] = cleanName(data.name, remoteSym === "X" ? "Player X" : "Player O");
+          updateUI();
+        } else if (data.type === "move") {
           applyMove(data.index, data.symbol);
         } else if (data.type === "rematch") {
           resetMatchState(false);
@@ -456,7 +605,8 @@
       });
 
       conn.on("close", () => {
-        gameStatus.textContent = "Friend disconnected.";
+        const friendName = playerNames[mySymbol === "X" ? "O" : "X"];
+        gameStatus.textContent = `${friendName} disconnected.`;
         gameStatus.classList.add("error");
         gameOver = true;
         rematchBtn.classList.add("hidden");
@@ -466,8 +616,13 @@
 
     // ---------- LOCAL MODE ----------
     function startLocal() {
+      getAudioContext();
       cleanupPeer();
       mode = "local";
+      playerNames = {
+        X: cleanName(localXInput.value, "Player X"),
+        O: cleanName(localOInput.value, "Player O")
+      };
       modeBadge.textContent = "Local";
       resetMatchState(true);
       showView("game");
@@ -519,12 +674,15 @@
         winLine = winningCombo;
         scores[sym]++;
         rematchBtn.classList.remove("hidden");
+        soundWin();
       } else if (board.every(cell => cell !== null)) {
         gameOver = true;
         scores.D++;
         rematchBtn.classList.remove("hidden");
+        soundDraw();
       } else {
         currentTurn = sym === "X" ? "O" : "X";
+        soundMove(sym);
       }
 
       updateUI();
@@ -561,28 +719,28 @@
       document.getElementById("scoreO").textContent = scores.O;
       document.getElementById("scoreD").textContent = scores.D;
 
-      document.getElementById("labelX").textContent =
-        mode === "online" ? (mySymbol === "X" ? "You (X)" : "Friend (X)") : "Player X";
-      document.getElementById("labelO").textContent =
-        mode === "online" ? (mySymbol === "O" ? "You (O)" : "Friend (O)") : "Player O";
+      document.getElementById("labelX").textContent = `${playerNames.X} (X)`;
+      document.getElementById("labelO").textContent = `${playerNames.O} (O)`;
 
       if (gameOver) {
         if (winLine.length) {
-          const winner = board[winLine[0]];
+          const winnerSym = board[winLine[0]];
+          const winnerName = playerNames[winnerSym];
           if (mode === "online") {
-            gameStatus.textContent = winner === mySymbol ? "You win!" : "Friend wins!";
+            gameStatus.textContent = winnerSym === mySymbol ? `You (${winnerName}) win!` : `${winnerName} wins!`;
           } else {
-            gameStatus.textContent = `Player ${winner} wins!`;
+            gameStatus.textContent = `${winnerName} (${winnerSym}) wins!`;
           }
         } else {
           gameStatus.textContent = "It's a draw!";
         }
       } else {
+        const turnName = playerNames[currentTurn];
         if (mode === "online") {
           gameStatus.textContent =
-            currentTurn === mySymbol ? "Your turn!" : "Friend's turn...";
+            currentTurn === mySymbol ? `Your turn (${turnName})` : `${turnName}'s turn...`;
         } else {
-          gameStatus.textContent = `Player ${currentTurn}'s turn`;
+          gameStatus.textContent = `${turnName}'s turn (${currentTurn})`;
         }
       }
 
