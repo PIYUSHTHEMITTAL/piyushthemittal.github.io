@@ -181,19 +181,16 @@
     typingEl.classList.add("typing");
 
     try {
-      // Pollinations.ai — free, open-source, no auth required
-      const res = await fetch("https://text.pollinations.ai/openai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "openai",
-          messages: history,
-          private: true
-        })
-      });
+      // Pollinations.ai GET endpoint — free, anonymous, no auth required
+      const convo = history
+        .map(m => m.role === "system" ? `Instructions: ${m.content}` :
+                  m.role === "user"   ? `User: ${m.content}` :
+                                        `PM AI: ${m.content}`)
+        .join("\n") + "\nPM AI:";
+      const url = "https://text.pollinations.ai/" + encodeURIComponent(convo) + "?model=mistral";
+      const res = await fetch(url);
       if (!res.ok) throw new Error("Service unavailable (" + res.status + ")");
-      const data = await res.json();
-      const reply = (data.choices?.[0]?.message?.content || "").trim() || "(no reply)";
+      const reply = (await res.text()).trim() || "(no reply)";
 
       typingEl.classList.remove("typing");
       typingEl.innerHTML = `<div class="who">PM AI</div>` + escapeHtml(reply);
