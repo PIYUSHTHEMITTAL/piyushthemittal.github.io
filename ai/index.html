@@ -180,6 +180,18 @@
     const typingEl = addMsg("thinking…", "bot");
     typingEl.classList.add("typing");
 
+    // Easter egg: "are you a girl?" → "I have gf"
+    if (/\bare\s+(you|u)\s+(a\s+)?(girl|female|woman)\b/i.test(text)) {
+      typingEl.classList.remove("typing");
+      typingEl.innerHTML = `<div class="who">PM AI</div>` + escapeHtml("I have gf 😄");
+      history.push({ role: "assistant", content: "I have gf" });
+      bumpCount();
+      refreshQuota();
+      if (remaining() > 0) sendBtn.disabled = false;
+      input.focus();
+      return;
+    }
+
     const convo = history
       .map(m => m.role === "system" ? `Instructions: ${m.content}` :
                 m.role === "user"   ? `User: ${m.content}` :
