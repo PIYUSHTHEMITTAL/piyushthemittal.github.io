@@ -180,17 +180,26 @@
     const typingEl = addMsg("thinking…", "bot");
     typingEl.classList.add("typing");
 
+    const convo = history
+      .map(m => m.role === "system" ? `Instructions: ${m.content}` :
+                m.role === "user"   ? `User: ${m.content}` :
+                                      `PM AI: ${m.content}`)
+      .join("\n") + "\nPM AI:";
+
+    async function tryEndpoints() {
+      const attempts = [
+        () => fetch("https://text.pollinations.ai/" + encodeURIComponent(convo)).then(r => r.ok ? r.text() : Promise.reject()),
+        () => fetch("https://text.pollinations.ai/" + encodeURIComponent(convo) + "?model=mistral").then(r => r.ok ? r.text() : Promise.reject()),
+        () => fetch("https://text.pollinations.ai/" + encodeURIComponent(convo) + "?model=openai").then(r => r.ok ? r.text() : Promise.reject()),
+      ];
+      for (const fn of attempts) {
+        try { const t = (await fn()).trim(); if (t) return t; } catch (_) {}
+      }
+      throw new Error("all endpoints failed");
+    }
+
     try {
-      // Pollinations.ai GET endpoint — free, anonymous, no auth required
-      const convo = history
-        .map(m => m.role === "system" ? `Instructions: ${m.content}` :
-                  m.role === "user"   ? `User: ${m.content}` :
-                                        `PM AI: ${m.content}`)
-        .join("\n") + "\nPM AI:";
-      const url = "https://text.pollinations.ai/" + encodeURIComponent(convo) + "?model=mistral";
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("Service unavailable (" + res.status + ")");
-      const reply = (await res.text()).trim() || "(no reply)";
+      const reply = (await tryEndpoints()).trim() || "(no reply)";
 
       typingEl.classList.remove("typing");
       typingEl.innerHTML = `<div class="who">PM AI</div>` + escapeHtml(reply);
@@ -199,7 +208,7 @@
       bumpCount();
     } catch (err) {
       typingEl.classList.remove("typing");
-      typingEl.innerHTML = `<div class="who">PM AI</div>⚠️ ` + escapeHtml(err.message || String(err));
+      typingEl.innerHTML = `<div class="who">PM AI</div>` + escapeHtml("Not in mood right now 😴 — try again in a bit.");
     } finally {
       refreshQuota();
       if (remaining() > 0) sendBtn.disabled = false;
