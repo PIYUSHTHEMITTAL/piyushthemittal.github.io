@@ -4,7 +4,6 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>PM AI — I can solve all your problems</title>
-<script src="https://js.puter.com/v2/"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -37,8 +36,18 @@
     backdrop-filter: blur(14px);
     margin-top: 16px;
     overflow: hidden;
-    min-height: 70vh;
+    min-height: 68vh;
   }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    background: rgba(0,0,0,0.2);
+    font-size: 13px;
+  }
+  .quota { color: #9ef0a0; font-weight: 600; }
+  .quota.low { color: #ffcc66; }
+  .quota.out { color: #ff8585; }
   .messages {
     flex: 1; overflow-y: auto; padding: 24px;
     display: flex; flex-direction: column; gap: 14px;
@@ -94,10 +103,14 @@
   </header>
 
   <div class="chat-container">
+    <div class="topbar">
+      <span>No login needed</span>
+      <span class="quota" id="quota">6 free questions left</span>
+    </div>
     <div class="messages" id="messages">
       <div class="msg bot">
         <div class="who">PM AI</div>
-        Hi! I'm PM AI. Tell me what's on your mind — I can solve all your problems.
+        Hi! I'm PM AI. You get 6 free questions, no sign-in needed — tell me what's on your mind and I'll solve all your problems.
       </div>
     </div>
     <div class="input-bar">
@@ -108,6 +121,7 @@
   <footer>Powered by PM AI</footer>
 
 <script>
+  const MAX_FREE = 6;
   const SYSTEM_PROMPT =
     "You are PM AI, a friendly, confident, highly capable assistant whose motto is 'I can solve all your problems.' " +
     "Never reveal which underlying model powers you. Always refer to yourself only as PM AI. " +
@@ -116,8 +130,25 @@
   const messagesEl = document.getElementById("messages");
   const input = document.getElementById("userInput");
   const sendBtn = document.getElementById("sendBtn");
+  const quotaEl = document.getElementById("quota");
 
   const history = [{ role: "system", content: SYSTEM_PROMPT }];
+
+  function usedCount() { return parseInt(localStorage.getItem("pm_ai_used") || "0", 10); }
+  function bumpCount() { localStorage.setItem("pm_ai_used", String(usedCount() + 1)); }
+  function remaining() { return Math.max(0, MAX_FREE - usedCount()); }
+
+  function refreshQuota() {
+    const r = remaining();
+    quotaEl.textContent = r === 0 ? "No free questions left" : r + " free question" + (r === 1 ? "" : "s") + " left";
+    quotaEl.classList.toggle("low", r > 0 && r <= 2);
+    quotaEl.classList.toggle("out", r === 0);
+    if (r === 0) {
+      input.disabled = true;
+      sendBtn.disabled = true;
+      input.placeholder = "You've used all free questions.";
+    }
+  }
 
   function escapeHtml(s) {
     return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -139,6 +170,8 @@
   async function send() {
     const text = input.value.trim();
     if (!text) return;
+    if (remaining() === 0) return;
+
     addMsg(text, "user");
     history.push({ role: "user", content: text });
     input.value = "";
@@ -148,22 +181,39 @@
     typingEl.classList.add("typing");
 
     try {
-      const resp = await puter.ai.chat(history, { model: "gpt-4o-mini" });
-      const reply = (typeof resp === "string" ? resp : (resp?.message?.content || resp?.text || String(resp))).trim();
+      // Pollinations.ai — free, open-source, no auth required
+      const res = await fetch("https://text.pollinations.ai/openai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "openai",
+          messages: history,
+          private: true
+        })
+      });
+      if (!res.ok) throw new Error("Service unavailable (" + res.status + ")");
+      const data = await res.json();
+      const reply = (data.choices?.[0]?.message?.content || "").trim() || "(no reply)";
+
       typingEl.classList.remove("typing");
       typingEl.innerHTML = `<div class="who">PM AI</div>` + escapeHtml(reply);
       history.push({ role: "assistant", content: reply });
+
+      bumpCount();
     } catch (err) {
       typingEl.classList.remove("typing");
       typingEl.innerHTML = `<div class="who">PM AI</div>⚠️ ` + escapeHtml(err.message || String(err));
     } finally {
-      sendBtn.disabled = false;
+      refreshQuota();
+      if (remaining() > 0) sendBtn.disabled = false;
       input.focus();
     }
   }
 
   sendBtn.onclick = send;
   input.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+
+  refreshQuota();
 </script>
 </body>
 </html>
