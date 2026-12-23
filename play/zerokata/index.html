@@ -3,734 +3,86 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZeroKata — Online Tic-Tac-Toe</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <title>ZeroKata — Tic-Tac-Toe</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --cell: #0f172a;
-      --cell-hover: #283548;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --x-color: #38bdf8;
-      --o-color: #f472b6;
-      --win-bg: #14532d;
-      --win-border: #22c55e;
-      --accent: #6366f1;
-      --accent-hover: #4f46e5;
-      --danger: #ef4444;
+      --bg:#0f172a; --card:#1e293b; --cell:#0f172a; --border:#334155;
+      --text:#f8fafc; --muted:#94a3b8; --x:#38bdf8; --o:#f472b6;
+      --win-bg:#14532d; --win-border:#22c55e; --accent:#6366f1; --danger:#ef4444;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
+    * { box-sizing:border-box; margin:0; padding:0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 60%);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      background:radial-gradient(circle at top,#1e1b4b 0%,var(--bg) 60%);
+      color:var(--text); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px;
     }
-
-    .container {
-      width: 100%;
-      max-width: 430px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    .card {
+      width:100%; max-width:430px; background:var(--card); border:1px solid var(--border);
+      border-radius:20px; padding:22px; box-shadow:0 20px 50px rgba(0,0,0,.45);
     }
-
-    .header-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+    h1 { font-size:1.6rem; margin-bottom:4px; }
+    .sub { color:var(--muted); font-size:.88rem; margin-bottom:16px; }
+    .hidden { display:none !important; }
+    label { display:block; font-size:.8rem; color:var(--muted); margin-bottom:6px; }
+    input {
+      width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text);
+      border-radius:12px; padding:11px 12px; font-size:.95rem; margin-bottom:10px;
     }
-
-    h1 {
-      font-size: 1.75rem;
-      letter-spacing: 0.5px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .sound-btn {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 7px 11px;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
-    }
-    .sound-btn:hover { border-color: var(--accent); background: var(--cell-hover); }
-
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin: 4px 0 18px;
-    }
-
-    .hidden { display: none !important; }
-    .field-group { margin-bottom: 14px; }
-    .field-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
-
-    .local-names-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    input[type="text"] {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 11px 12px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-    input[type="text"]:focus { border-color: var(--accent); }
-
-    input.code-input {
-      width: auto;
-      flex: 1;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      text-align: center;
-      font-size: 1rem;
-    }
-
+    .row { display:flex; gap:8px; margin-bottom:10px; }
+    .row input { margin-bottom:0; text-transform:uppercase; letter-spacing:2px; text-align:center; }
     .btn {
-      width: 100%;
-      padding: 12px 16px;
-      border: none;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.1s, background 0.2s, opacity 0.2s;
-      color: #fff;
-      background: var(--accent);
+      width:100%; padding:12px; border:none; border-radius:12px; font-weight:700;
+      color:#fff; background:var(--accent); cursor:pointer; margin-bottom:8px;
     }
-    .btn:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn:active:not(:disabled) { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .btn-secondary { background: #334155; margin-top: 10px; }
-    .btn-secondary:hover:not(:disabled) { background: #475569; }
-
-    .btn-danger {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      margin-top: 10px;
-      font-size: 0.9rem;
-      padding: 10px;
-    }
-    .btn-danger:hover { border-color: var(--danger); color: #fca5a5; }
-
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--muted);
-      font-size: 0.8rem;
-      margin: 16px 0;
-    }
-    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-    .join-row { display: flex; gap: 8px; }
-
-    .room-box {
-      background: var(--bg);
-      border: 1px dashed var(--accent);
-      border-radius: 12px;
-      padding: 14px;
-      text-align: center;
-      margin-bottom: 16px;
-    }
-    .room-code {
-      font-size: 1.8rem;
-      font-weight: 800;
-      letter-spacing: 4px;
-      color: var(--x-color);
-      margin: 6px 0;
-    }
-
+    .btn.sec { background:#334155; }
+    .btn.danger { background:transparent; border:1px solid var(--border); color:var(--muted); }
     .status {
-      text-align: center;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(99, 102, 241, 0.12);
-      border: 1px solid rgba(99, 102, 241, 0.3);
-      font-size: 0.95rem;
-      margin-bottom: 16px;
-      min-height: 42px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      text-align:center; padding:10px; border-radius:10px; background:rgba(99,102,241,.14);
+      border:1px solid rgba(99,102,241,.35); margin-bottom:14px; font-size:.92rem;
     }
-    .status.error {
-      background: rgba(239, 68, 68, 0.12);
-      border-color: rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-    }
-
-    .scoreboard {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .score-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 6px;
-      text-align: center;
-    }
-    .score-label {
-      font-size: 0.75rem;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .score-val { font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
-    .x-text { color: var(--x-color); }
-    .o-text { color: var(--o-color); }
-
-    .board {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
+    .status.err { background:rgba(239,68,68,.15); border-color:rgba(239,68,68,.45); color:#fca5a5; }
+    .room-code { font-size:1.8rem; font-weight:800; letter-spacing:4px; text-align:center; color:var(--x); margin:8px 0 12px; }
+    .scores { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; text-align:center; }
+    .box { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:8px; }
+    .board { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
     .cell {
-      aspect-ratio: 1 / 1;
-      background: var(--cell);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      font-size: 2.8rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      user-select: none;
-      transition: background 0.15s, transform 0.1s, border-color 0.2s;
+      aspect-ratio:1/1; background:var(--cell); border:1px solid var(--border); border-radius:14px;
+      font-size:2.6rem; font-weight:800; display:flex; align-items:center; justify-content:center; cursor:pointer;
     }
-    .cell:hover:not(.taken):not(.disabled) { background: var(--cell-hover); border-color: var(--accent); }
-    .cell:active:not(.taken):not(.disabled) { transform: scale(0.95); }
-    .cell.taken, .cell.disabled { cursor: default; }
-    .cell.x { color: var(--x-color); }
-    .cell.o { color: var(--o-color); }
-    .cell.win { background: var(--win-bg); border-color: var(--win-border); animation: pop 0.35s ease; }
-
-    @keyframes pop {
-      0% { transform: scale(0.9); }
-      50% { transform: scale(1.06); }
-      100% { transform: scale(1); }
-    }
-
-    .badge {
-      display: inline-block;
-      font-size: 0.75rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #334155;
-      color: var(--text);
-      font-weight: 600;
-    }
+    .cell.x { color:var(--x); } .cell.o { color:var(--o); }
+    .cell.win { background:var(--win-bg); border-color:var(--win-border); }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header-top">
-      <h1>ZeroKata <span class="badge" id="modeBadge">Lobby</span></h1>
-      <button class="sound-btn" id="soundToggleBtn" onclick="toggleSound()" title="Toggle sound effects">🔊 Sound On</button>
-    </div>
-    <p class="subtitle">Online Multiplayer Tic-Tac-Toe</p>
+  <div class="card">
+    <h1>ZeroKata</h1>
+    <p class="sub">Cloud-synced online rooms, AI, or Pass &amp; Play</p>
 
-    <div id="lobbyView">
-      <div id="lobbyError" class="status error hidden"></div>
-
-      <div class="field-group">
-        <label class="field-label" for="myNameInput">Your Name</label>
-        <input type="text" id="myNameInput" maxlength="16" placeholder="Enter your name (e.g. Piyush)" />
+    <div id="lobby">
+      <div id="errBox" class="status err hidden"></div>
+      <label for="nameInput">Your Name</label>
+      <input id="nameInput" maxlength="16" placeholder="Piyush" />
+      <button class="btn" onclick="createRoom()">Create Online Room</button>
+      <div class="row">
+        <input id="codeInput" maxlength="6" placeholder="CODE" />
+        <button class="btn" style="width:auto;padding:0 18px;margin-bottom:0" onclick="joinRoom()">Join</button>
       </div>
-
-      <button class="btn" id="createBtn" onclick="createRoom()">Create Online Room</button>
-
-      <div class="divider">OR JOIN A FRIEND</div>
-
-      <div class="join-row">
-        <input type="text" class="code-input" id="joinCodeInput" maxlength="6" placeholder="CODE" />
-        <button class="btn" style="width:auto; padding:0 20px;" id="joinBtn" onclick="joinRoom()">Join</button>
-      </div>
-
-      <div class="divider">OR PLAY LOCALLY (PASS &amp; PLAY)</div>
-
-      <div class="local-names-grid">
-        <input type="text" id="localXInput" maxlength="16" placeholder="Player X name" />
-        <input type="text" id="localOInput" maxlength="16" placeholder="Player O name" />
-      </div>
-      <button class="btn btn-secondary" onclick="startLocal()">Start Local Match</button>
+      <button class="btn sec" onclick="startLocal('ai')">Play vs Smart AI (Instant)</button>
+      <button class="btn sec" onclick="startLocal('local')">Pass &amp; Play (2 Players)</button>
     </div>
 
-    <div id="waitingView" class="hidden">
-      <div class="room-box">
-        <div style="font-size:0.85rem; color:var(--muted);">Share this code with your friend</div>
-        <div class="room-code" id="displayRoomCode">------</div>
-        <button class="btn btn-secondary" style="margin-top:6px; padding:8px;" onclick="copyRoomCode()">Copy Code</button>
-      </div>
-      <div class="status" id="waitingStatus">Waiting for friend to join...</div>
-      <button class="btn btn-danger" onclick="leaveGame()">Cancel</button>
+    <div id="waiting" class="hidden">
+      <div class="status">Share this room code with your friend</div>
+      <div class="room-code" id="roomDisplay">------</div>
+      <button class="btn danger" onclick="leave()">Cancel</button>
     </div>
 
-    <div id="gameView" class="hidden">
-      <div class="status" id="gameStatus">X's turn</div>
-
-      <div class="scoreboard">
-        <div class="score-card">
-          <div class="score-label" id="labelX">Player X</div>
-          <div class="score-val x-text" id="scoreX">0</div>
-        </div>
-        <div class="score-card">
-          <div class="score-label">Draws</div>
-          <div class="score-val" id="scoreD">0</div>
-        </div>
-        <div class="score-card">
-          <div class="score-label" id="labelO">Player O</div>
-          <div class="score-val o-text" id="scoreO">0</div>
-        </div>
+    <div id="game" class="hidden">
+      <div class="status" id="gStatus">Ready</div>
+      <div class="scores">
+        <div class="box"><div id="lblX">X</div><strong id="scX">0</strong></div>
+        <div class="box"><div>Draws</div><strong id="scD">0</strong></div>
+        <div class="box"><div id="lblO">O</div><strong id="scO">0</strong></div>
       </div>
-
       <div class="board" id="board"></div>
-
-      <button class="btn hidden" id="rematchBtn" onclick="requestRematch()">Play Again</button>
-      <button class="btn btn-danger" onclick="leaveGame()">Leave Game</button>
-    </div>
-  </div>
-
-  <script>
-    const PEER_PREFIX = "zk-piyush-";
-    const PEER_CONFIG = {
-      config: {
-        iceServers: [
-          { urls: "stun:stun.l.google.com:19302" },
-          { urls: "stun:stun1.l.google.com:19302" }
-        ]
-      }
-    };
-    const WIN_LINES = [
-      [0,1,2],[3,4,5],[6,7,8],
-      [0,3,6],[1,4,7],[2,5,8],
-      [0,4,8],[2,4,6]
-    ];
-
-    let peer = null;
-    let conn = null;
-    let mode = "lobby";
-    let mySymbol = "X";
-    let roomCode = "";
-    let playerNames = { X: "Player X", O: "Player O" };
-    let isLeaving = false;
-    let matchStarted = false;
-
-    let board = Array(9).fill(null);
-    let currentTurn = "X";
-    let gameOver = false;
-    let winLine = [];
-    let scores = { X: 0, O: 0, D: 0 };
-
-    let soundEnabled = true;
-    let audioCtx = null;
-
-    const lobbyView = document.getElementById("lobbyView");
-    const waitingView = document.getElementById("waitingView");
-    const gameView = document.getElementById("gameView");
-    const modeBadge = document.getElementById("modeBadge");
-    const lobbyError = document.getElementById("lobbyError");
-    const waitingStatus = document.getElementById("waitingStatus");
-    const displayRoomCode = document.getElementById("displayRoomCode");
-    const gameStatus = document.getElementById("gameStatus");
-    const boardEl = document.getElementById("board");
-    const rematchBtn = document.getElementById("rematchBtn");
-    const joinCodeInput = document.getElementById("joinCodeInput");
-    const myNameInput = document.getElementById("myNameInput");
-    const localXInput = document.getElementById("localXInput");
-    const localOInput = document.getElementById("localOInput");
-    const soundToggleBtn = document.getElementById("soundToggleBtn");
-
-    function getAudioContext() {
-      if (!soundEnabled) return null;
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return null;
-      if (!audioCtx) audioCtx = new Ctx();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      return audioCtx;
-    }
-
-    function playTone(freq, duration, type = "sine", delay = 0, gainPeak = 0.14) {
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const start = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(gainPeak, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
-    }
-
-    function soundMove(sym) { playTone(sym === "X" ? 520 : 390, 0.09, sym === "X" ? "triangle" : "sine", 0, 0.14); }
-    function soundWin() {
-      playTone(523.25, 0.14, "triangle", 0, 0.16);
-      playTone(659.25, 0.14, "triangle", 0.11, 0.16);
-      playTone(783.99, 0.28, "triangle", 0.22, 0.18);
-    }
-    function soundDraw() {
-      playTone(360, 0.15, "sine", 0, 0.12);
-      playTone(300, 0.22, "sine", 0.14, 0.12);
-    }
-
-    function toggleSound() {
-      soundEnabled = !soundEnabled;
-      soundToggleBtn.textContent = soundEnabled ? "🔊 Sound On" : "🔇 Muted";
-      if (soundEnabled) playTone(580, 0.08, "triangle", 0, 0.12);
-    }
-
-    function cleanName(raw, fallback) {
-      const trimmed = (raw || "").trim().replace(/\s+/g, " ");
-      return trimmed ? trimmed.slice(0, 16) : fallback;
-    }
-
-    function showView(name) {
-      lobbyView.classList.toggle("hidden", name !== "lobby");
-      waitingView.classList.toggle("hidden", name !== "waiting");
-      gameView.classList.toggle("hidden", name !== "game");
-      lobbyError.classList.add("hidden");
-    }
-
-    function showLobbyError(msg) {
-      lobbyError.textContent = msg;
-      lobbyError.classList.remove("hidden");
-      document.getElementById("createBtn").disabled = false;
-      document.getElementById("joinBtn").disabled = false;
-    }
-
-    function randomCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let out = "";
-      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
-    }
-
-    function copyRoomCode() {
-      navigator.clipboard?.writeText(roomCode).then(() => {
-        waitingStatus.textContent = "Code copied! Waiting for friend to join...";
-      });
-    }
-
-    function cleanupPeer() {
-      isLeaving = true;
-      matchStarted = false;
-      if (conn) {
-        conn.removeAllListeners?.();
-        conn.close();
-        conn = null;
-      }
-      if (peer) {
-        peer.removeAllListeners?.();
-        peer.destroy();
-        peer = null;
-      }
-      setTimeout(() => { isLeaving = false; }, 0);
-    }
-
-    function attachConnectionHandlers(activeConn, myName, remoteFallback) {
-      const onOpen = () => {
-        activeConn.send({ type: "hello", name: myName });
-        if (!matchStarted) {
-          matchStarted = true;
-          resetMatchState(true);
-          showView("game");
-          updateUI();
-        }
-      };
-
-      if (activeConn.open) {
-        onOpen();
-      } else {
-        activeConn.on("open", onOpen);
-      }
-
-      activeConn.on("data", (data) => {
-        if (!data || typeof data !== "object") return;
-        if (data.type === "hello" && data.name) {
-          const remoteSym = mySymbol === "X" ? "O" : "X";
-          playerNames[remoteSym] = cleanName(data.name, remoteFallback);
-          updateUI();
-        } else if (data.type === "move") {
-          applyMove(data.index, data.symbol);
-        } else if (data.type === "rematch") {
-          resetMatchState(false);
-          updateUI();
-        }
-      });
-
-      activeConn.on("error", (err) => {
-        if (isLeaving) return;
-        gameStatus.textContent = "Connection error: " + (err?.type || "network");
-        gameStatus.classList.add("error");
-      });
-
-      activeConn.on("close", () => {
-        if (isLeaving) return;
-        const friendName = playerNames[mySymbol === "X" ? "O" : "X"];
-        gameStatus.textContent = `${friendName} disconnected.`;
-        gameStatus.classList.add("error");
-        gameOver = true;
-        rematchBtn.classList.add("hidden");
-        renderBoard();
-      });
-    }
-
-    function createRoom() {
-      getAudioContext();
-      cleanupPeer();
-      mode = "online";
-      mySymbol = "X";
-      roomCode = randomCode();
-      playerNames = {
-        X: cleanName(myNameInput.value, "Host (X)"),
-        O: "Friend (O)"
-      };
-
-      document.getElementById("createBtn").disabled = true;
-      displayRoomCode.textContent = roomCode;
-      waitingStatus.textContent = "Opening room...";
-      modeBadge.textContent = "Host (X)";
-      showView("waiting");
-
-      peer = new Peer(PEER_PREFIX + roomCode, PEER_CONFIG);
-
-      peer.on("open", () => {
-        waitingStatus.textContent = "Room ready! Waiting for friend to join...";
-      });
-
-      peer.on("connection", (incoming) => {
-        if (conn && conn.open) {
-          incoming.close();
-          return;
-        }
-        conn = incoming;
-        waitingStatus.textContent = "Friend connecting...";
-        attachConnectionHandlers(conn, playerNames.X, "Friend (O)");
-      });
-
-      peer.on("error", (err) => {
-        if (isLeaving) return;
-        if (err.type === "unavailable-id") {
-          createRoom();
-        } else {
-          cleanupPeer();
-          showView("lobby");
-          modeBadge.textContent = "Lobby";
-          showLobbyError("Connection error: " + err.type);
-        }
-      });
-    }
-
-    function joinRoom() {
-      const code = joinCodeInput.value.trim().toUpperCase();
-      if (code.length < 4) {
-        showLobbyError("Please enter the 6-character room code.");
-        return;
-      }
-
-      getAudioContext();
-      cleanupPeer();
-      mode = "online";
-      mySymbol = "O";
-      roomCode = code;
-      playerNames = {
-        X: "Host (X)",
-        O: cleanName(myNameInput.value, "Guest (O)")
-      };
-
-      document.getElementById("joinBtn").disabled = true;
-      lobbyError.classList.add("hidden");
-      modeBadge.textContent = "Guest (O)";
-      displayRoomCode.textContent = roomCode;
-      waitingStatus.textContent = "Connecting to room...";
-      showView("waiting");
-
-      peer = new Peer(PEER_CONFIG);
-
-      peer.on("open", () => {
-        conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true, serialization: "json" });
-        const timeout = setTimeout(() => {
-          if (!matchStarted && (!conn || !conn.open)) {
-            cleanupPeer();
-            showView("lobby");
-            modeBadge.textContent = "Lobby";
-            showLobbyError("Room not found, host offline, or network blocked WebRTC.");
-          }
-        }, 15000);
-
-        conn.on("open", () => clearTimeout(timeout));
-        attachConnectionHandlers(conn, playerNames.O, "Host (X)");
-      });
-
-      peer.on("error", (err) => {
-        if (isLeaving) return;
-        cleanupPeer();
-        showView("lobby");
-        modeBadge.textContent = "Lobby";
-        showLobbyError("Could not join room (" + err.type + ").");
-      });
-    }
-
-    function startLocal() {
-      getAudioContext();
-      cleanupPeer();
-      mode = "local";
-      playerNames = {
-        X: cleanName(localXInput.value, "Player X"),
-        O: cleanName(localOInput.value, "Player O")
-      };
-      modeBadge.textContent = "Local";
-      resetMatchState(true);
-      showView("game");
-      updateUI();
-    }
-
-    function leaveGame() {
-      cleanupPeer();
-      mode = "lobby";
-      modeBadge.textContent = "Lobby";
-      document.getElementById("createBtn").disabled = false;
-      document.getElementById("joinBtn").disabled = false;
-      gameStatus.classList.remove("error");
-      showView("lobby");
-    }
-
-    function resetMatchState(resetScores) {
-      board = Array(9).fill(null);
-      currentTurn = "X";
-      gameOver = false;
-      winLine = [];
-      if (resetScores) scores = { X: 0, O: 0, D: 0 };
-      gameStatus.classList.remove("error");
-      rematchBtn.classList.add("hidden");
-    }
-
-    function handleCellClick(index) {
-      if (gameOver || board[index] !== null) return;
-      if (mode === "online" && currentTurn !== mySymbol) return;
-
-      const sym = currentTurn;
-      applyMove(index, sym);
-      if (mode === "online" && conn && conn.open) {
-        conn.send({ type: "move", index, symbol: sym });
-      }
-    }
-
-    function applyMove(index, sym) {
-      if (board[index] !== null || gameOver) return;
-      board[index] = sym;
-
-      const winningCombo = WIN_LINES.find(line => line.every(i => board[i] === sym));
-
-      if (winningCombo) {
-        gameOver = true;
-        winLine = winningCombo;
-        scores[sym]++;
-        rematchBtn.classList.remove("hidden");
-        soundWin();
-      } else if (board.every(cell => cell !== null)) {
-        gameOver = true;
-        scores.D++;
-        rematchBtn.classList.remove("hidden");
-        soundDraw();
-      } else {
-        currentTurn = sym === "X" ? "O" : "X";
-        soundMove(sym);
-      }
-
-      updateUI();
-    }
-
-    function requestRematch() {
-      resetMatchState(false);
-      updateUI();
-      if (mode === "online" && conn && conn.open) {
-        conn.send({ type: "rematch" });
-      }
-    }
-
-    function renderBoard() {
-      boardEl.innerHTML = "";
-      const waitForOpponent = mode === "online" && currentTurn !== mySymbol && !gameOver;
-
-      board.forEach((val, idx) => {
-        const cell = document.createElement("div");
-        cell.className = "cell";
-        if (val) {
-          cell.textContent = val;
-          cell.classList.add("taken", val.toLowerCase());
-        }
-        if (winLine.includes(idx)) cell.classList.add("win");
-        if (gameOver || waitForOpponent) cell.classList.add("disabled");
-        cell.onclick = () => handleCellClick(idx);
-        boardEl.appendChild(cell);
-      });
-    }
-
-    function updateUI() {
-      document.getElementById("scoreX").textContent = scores.X;
-      document.getElementById("scoreO").textContent = scores.O;
-      document.getElementById("scoreD").textContent = scores.D;
-      document.getElementById("labelX").textContent = `${playerNames.X} (X)`;
-      document.getElementById("labelO").textContent = `${playerNames.O} (O)`;
-
-      if (gameOver) {
-        if (winLine.length) {
-          const winnerSym = board[winLine[0]];
-          const winnerName = playerNames[winnerSym];
-          gameStatus.textContent = mode === "online"
-            ? (winnerSym === mySymbol ? `You (${winnerName}) win!` : `${winnerName} wins!`)
-            : `${winnerName} (${winnerSym}) wins!`;
-        } else {
-          gameStatus.textContent = "It's a draw!";
-        }
-      } else {
-        const turnName = playerNames[currentTurn];
-        gameStatus.textContent = mode === "online"
-          ? (currentTurn === mySymbol ? `Your turn (${turnName})` : `${turnName}'s turn...`)
-          : `${turnName}'s turn (${currentTurn})`;
-      }
-
-      renderBoard();
-    }
-  </script>
-</body>
-</html>
+      <button class="btn hidden" id="rematchBtn" onclick="rematch()">Play Again</button>
