@@ -2,404 +2,325 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZeroKata — Online Tic-Tac-Toe</title>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>GridForge — Single-Player Block Puzzle</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --cell: #0f172a;
-      --cell-hover: #283548;
-      --border: #334155;
+      --bg: #070b14;
+      --card: #111827;
+      --panel: #0b1020;
+      --cell-empty: #131c31;
+      --cell-border: #1e293b;
+      --border: #1f2937;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --x-color: #38bdf8;
-      --o-color: #f472b6;
-      --win-bg: #14532d;
-      --win-border: #22c55e;
-      --accent: #6366f1;
-      --accent-hover: #4f46e5;
-      --danger: #ef4444;
+      --accent: #38bdf8;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 60%);
+      background: radial-gradient(circle at 50% 0%, #172554 0%, var(--bg) 68%);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
+      touch-action: manipulation;
     }
 
-    .container {
+    .shell {
       width: 100%;
-      max-width: 430px;
+      max-width: 450px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
 
-    .header-top {
+    .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      margin-bottom: 4px;
     }
 
-    h1 {
-      font-size: 1.75rem;
-      letter-spacing: 0.5px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    h1 { font-size: 1.55rem; letter-spacing: 0.4px; }
+    .controls-top { display: flex; gap: 6px; }
 
-    .sound-btn {
-      background: var(--bg);
+    .icon-btn {
+      background: var(--panel);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 10px;
-      padding: 7px 11px;
-      font-size: 0.85rem;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
     }
-    .sound-btn:hover { border-color: var(--accent); background: var(--cell-hover); }
+    .icon-btn:hover { border-color: var(--accent); }
 
     .subtitle {
       color: var(--muted);
-      font-size: 0.9rem;
-      margin: 4px 0 18px;
-    }
-
-    .hidden { display: none !important; }
-
-    .field-group {
+      font-size: 0.86rem;
       margin-bottom: 14px;
     }
 
-    .field-label {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .local-names-grid {
+    .hud {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-bottom: 12px;
     }
 
-    input[type="text"] {
-      width: 100%;
-      background: var(--bg);
+    .stat {
+      background: var(--panel);
       border: 1px solid var(--border);
-      color: var(--text);
       border-radius: 12px;
-      padding: 11px 12px;
-      font-size: 0.95rem;
-      outline: none;
+      padding: 8px 6px;
+      text-align: center;
     }
-    input[type="text"]:focus { border-color: var(--accent); }
 
-    input.code-input {
-      width: auto;
-      flex: 1;
+    .stat-label {
+      font-size: 0.7rem;
       text-transform: uppercase;
-      letter-spacing: 2px;
-      text-align: center;
-      font-size: 1rem;
+      letter-spacing: 0.6px;
+      color: var(--muted);
     }
 
-    .btn {
-      width: 100%;
-      padding: 12px 16px;
-      border: none;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.1s, background 0.2s, opacity 0.2s;
-      color: #fff;
-      background: var(--accent);
-    }
+    .stat-val { font-size: 1.2rem; font-weight: 800; margin-top: 2px; }
 
-    .btn:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn:active:not(:disabled) { transform: scale(0.98); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .btn-secondary {
-      background: #334155;
-      margin-top: 10px;
-    }
-    .btn-secondary:hover:not(:disabled) { background: #475569; }
-
-    .btn-danger {
-      background: transparent;
+    .status-bar {
+      background: var(--panel);
       border: 1px solid var(--border);
-      color: var(--muted);
-      margin-top: 10px;
-      font-size: 0.9rem;
-      padding: 10px;
-    }
-    .btn-danger:hover { border-color: var(--danger); color: #fca5a5; }
-
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--muted);
-      font-size: 0.8rem;
-      margin: 16px 0;
-    }
-    .divider::before, .divider::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-
-    .join-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .room-box {
-      background: var(--bg);
-      border: 1px dashed var(--accent);
       border-radius: 12px;
-      padding: 14px;
+      padding: 9px 12px;
       text-align: center;
-      margin-bottom: 16px;
-    }
-    .room-code {
-      font-size: 1.8rem;
-      font-weight: 800;
-      letter-spacing: 4px;
-      color: var(--x-color);
-      margin: 6px 0;
-    }
-
-    .status {
-      text-align: center;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(99, 102, 241, 0.12);
-      border: 1px solid rgba(99, 102, 241, 0.3);
-      font-size: 0.95rem;
-      margin-bottom: 16px;
-      min-height: 42px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+      min-height: 38px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .status.error {
-      background: rgba(239, 68, 68, 0.12);
-      border-color: rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-    }
 
-    .scoreboard {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 16px;
+    .status-bar.combo { border-color: rgba(34, 197, 94, 0.55); color: #bbf7d0; }
+    .status-bar.gameover { border-color: rgba(239, 68, 68, 0.6); color: #fecaca; }
+
+    .board-wrap {
+      position: relative;
+      background: var(--panel);
+      border: 2px solid #24324a;
+      border-radius: 16px;
+      padding: 8px;
+      margin-bottom: 14px;
+      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.45);
     }
-    .score-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 6px;
-      text-align: center;
-    }
-    .score-label {
-      font-size: 0.75rem;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .score-val { font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
-    .x-text { color: var(--x-color); }
-    .o-text { color: var(--o-color); }
 
     .board {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      touch-action: none;
     }
 
     .cell {
       aspect-ratio: 1 / 1;
-      background: var(--cell);
+      border-radius: 7px;
+      background: var(--cell-empty);
+      border: 1px solid var(--cell-border);
+      transition: transform 0.12s, background 0.12s, box-shadow 0.12s, opacity 0.2s;
+      cursor: pointer;
+    }
+
+    .cell.filled {
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .cell.preview-valid {
+      background: rgba(56, 189, 248, 0.38) !important;
+      border-color: #7dd3fc !important;
+      box-shadow: inset 0 0 0 1px #bae6fd;
+    }
+
+    .cell.preview-line {
+      background: rgba(34, 197, 94, 0.48) !important;
+      border-color: #4ade80 !important;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);
+    }
+
+    .cell.preview-invalid {
+      background: rgba(239, 68, 68, 0.32) !important;
+      border-color: rgba(248, 113, 113, 0.75) !important;
+    }
+
+    .cell.clearing { transform: scale(0.72); opacity: 0.15; }
+
+    .dock {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      font-size: 2.8rem;
-      font-weight: 800;
+      border-radius: 16px;
+      padding: 12px;
+      min-height: 112px;
+    }
+
+    .piece-slot {
+      background: rgba(19, 28, 49, 0.65);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      min-height: 88px;
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: grab;
       user-select: none;
-      transition: background 0.15s, transform 0.1s, border-color 0.2s;
+      touch-action: none;
+      padding: 8px;
     }
-    .cell:hover:not(.taken):not(.disabled) {
-      background: var(--cell-hover);
+
+    .piece-slot:hover:not(.empty):not(.unplaceable) {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: rgba(30, 41, 59, 0.75);
+    }
+
+    .piece-slot.selected {
       border-color: var(--accent);
-    }
-    .cell:active:not(.taken):not(.disabled) { transform: scale(0.95); }
-    .cell.taken, .cell.disabled { cursor: default; }
-    .cell.x { color: var(--x-color); }
-    .cell.o { color: var(--o-color); }
-    .cell.win {
-      background: var(--win-bg);
-      border-color: var(--win-border);
-      animation: pop 0.35s ease;
+      background: rgba(56, 189, 248, 0.16);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
     }
 
-    @keyframes pop {
-      0% { transform: scale(0.9); }
-      50% { transform: scale(1.06); }
-      100% { transform: scale(1); }
-    }
+    .piece-slot.empty,
+    .piece-slot.unplaceable { opacity: 0.35; cursor: default; }
 
-    .badge {
-      display: inline-block;
-      font-size: 0.75rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #334155;
-      color: var(--text);
-      font-weight: 600;
+    .mini-grid { display: grid; gap: 2px; pointer-events: none; }
+    .mini-cell { width: 14px; height: 14px; border-radius: 3px; }
+    .mini-cell.on { box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.35); }
+
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      pointer-events: none;
+      z-index: 999;
+      transform: translate(-50%, -65%);
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+    }
+    .drag-ghost.hidden { display: none; }
+    .drag-ghost .mini-cell { width: 22px; height: 22px; border-radius: 5px; }
+    .drag-ghost .mini-grid { gap: 3px; }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 20, 0.86);
+      backdrop-filter: blur(4px);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h2 { font-size: 1.5rem; margin-bottom: 6px; }
+    .overlay p { color: var(--muted); font-size: 0.92rem; margin-bottom: 16px; }
+
+    .btn {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header-top">
-      <h1>ZeroKata <span class="badge" id="modeBadge">Lobby</span></h1>
-      <button class="sound-btn" id="soundToggleBtn" onclick="toggleSound()" title="Toggle sound effects">🔊 Sound On</button>
+  <div class="shell">
+    <div class="top-bar">
+      <h1>GridForge</h1>
+      <div class="controls-top">
+        <button class="icon-btn" id="soundBtn" onclick="toggleSound()">🔊 Sound</button>
+        <button class="icon-btn" onclick="newGame()">↻ Restart</button>
+      </div>
     </div>
-    <p class="subtitle">Online Multiplayer Tic-Tac-Toe</p>
+    <p class="subtitle">Drag a piece onto the 8×8 grid, or tap a piece then tap a square.</p>
 
-    <!-- LOBBY VIEW -->
-    <div id="lobbyView">
-      <div id="lobbyError" class="status error hidden"></div>
-
-      <div class="field-group">
-        <label class="field-label" for="myNameInput">Your Name</label>
-        <input type="text" id="myNameInput" maxlength="16" placeholder="Enter your name (e.g. Piyush)" />
-      </div>
-
-      <button class="btn" id="createBtn" onclick="createRoom()">Create Online Room</button>
-
-      <div class="divider">OR JOIN A FRIEND</div>
-
-      <div class="join-row">
-        <input type="text" class="code-input" id="joinCodeInput" maxlength="6" placeholder="CODE" />
-        <button class="btn" style="width:auto; padding:0 20px;" id="joinBtn" onclick="joinRoom()">Join</button>
-      </div>
-
-      <div class="divider">OR PLAY LOCALLY (PASS &amp; PLAY)</div>
-
-      <div class="local-names-grid">
-        <input type="text" id="localXInput" maxlength="16" placeholder="Player X name" />
-        <input type="text" id="localOInput" maxlength="16" placeholder="Player O name" />
-      </div>
-      <button class="btn btn-secondary" onclick="startLocal()">Start Local Match</button>
+    <div class="hud">
+      <div class="stat"><div class="stat-label">Score</div><div class="stat-val" id="scoreVal">0</div></div>
+      <div class="stat"><div class="stat-label">Combo</div><div class="stat-val" id="comboVal">0x</div></div>
+      <div class="stat"><div class="stat-label">Best</div><div class="stat-val" id="bestVal">0</div></div>
     </div>
 
-    <!-- WAITING VIEW -->
-    <div id="waitingView" class="hidden">
-      <div class="room-box">
-        <div style="font-size:0.85rem; color:var(--muted);">Share this code with your friend</div>
-        <div class="room-code" id="displayRoomCode">------</div>
-        <button class="btn btn-secondary" style="margin-top:6px; padding:8px;" onclick="copyRoomCode()">Copy Code</button>
-      </div>
-      <div class="status" id="waitingStatus">Waiting for friend to join...</div>
-      <button class="btn btn-danger" onclick="leaveGame()">Cancel</button>
-    </div>
+    <div class="status-bar" id="statusBar">Place blocks to clear full rows or columns.</div>
 
-    <!-- GAME VIEW -->
-    <div id="gameView" class="hidden">
-      <div class="status" id="gameStatus">X's turn</div>
-
-      <div class="scoreboard">
-        <div class="score-card">
-          <div class="score-label" id="labelX">Player X</div>
-          <div class="score-val x-text" id="scoreX">0</div>
-        </div>
-        <div class="score-card">
-          <div class="score-label">Draws</div>
-          <div class="score-val" id="scoreD">0</div>
-        </div>
-        <div class="score-card">
-          <div class="score-label" id="labelO">Player O</div>
-          <div class="score-val o-text" id="scoreO">0</div>
-        </div>
-      </div>
-
+    <div class="board-wrap">
       <div class="board" id="board"></div>
-
-      <button class="btn hidden" id="rematchBtn" onclick="requestRematch()">Play Again</button>
-      <button class="btn btn-danger" onclick="leaveGame()">Leave Game</button>
+      <div class="overlay hidden" id="gameOverOverlay">
+        <h2>No Moves Left</h2>
+        <p id="finalSummary">Final Score: 0</p>
+        <button class="btn" onclick="newGame()">Play Again</button>
+      </div>
     </div>
+
+    <div class="dock" id="dock"></div>
   </div>
 
+  <div class="drag-ghost hidden" id="dragGhost"></div>
+
   <script>
-    const PEER_PREFIX = "zk-piyush-";
-    const WIN_LINES = [
-      [0,1,2],[3,4,5],[6,7,8],
-      [0,3,6],[1,4,7],[2,5,8],
-      [0,4,8],[2,4,6]
+    const SIZE = 8;
+    const COLORS = ["#38bdf8", "#a855f7", "#f43f5e", "#f59e0b", "#10b981", "#ec4899"];
+    const SHAPES = [
+      [[1]], [[1, 1]], [[1], [1]], [[1, 1, 1]], [[1], [1], [1]],
+      [[1, 1, 1, 1]], [[1], [1], [1], [1]], [[1, 1], [1, 1]],
+      [[1, 1, 1], [1, 1, 1]], [[1, 0], [1, 0], [1, 1]], [[0, 1], [0, 1], [1, 1]],
+      [[1, 1, 1], [1, 0, 0]], [[1, 1, 1], [0, 0, 1]], [[0, 1, 0], [1, 1, 1]],
+      [[1, 1, 0], [0, 1, 1]], [[0, 1, 1], [1, 1, 0]], [[1, 0], [1, 1]],
+      [[0, 1], [1, 1]], [[1, 1], [1, 0]], [[1, 1], [0, 1]]
     ];
 
-    let peer = null;
-    let conn = null;
-    let mode = "lobby"; // "online" | "local"
-    let mySymbol = "X";
-    let roomCode = "";
-    let playerNames = { X: "Player X", O: "Player O" };
-
-    let board = Array(9).fill(null);
-    let currentTurn = "X";
+    let board = [];
+    let hand = [null, null, null];
+    let selectedSlot = null;
+    let score = 0;
+    let combo = 0;
+    let best = Number(localStorage.getItem("gridforge_best") || 0);
     let gameOver = false;
-    let winLine = [];
-    let scores = { X: 0, O: 0, D: 0 };
+    let busy = false;
 
-    // Sound state (Web Audio API - no external audio files needed)
-    let soundEnabled = true;
+    let dragState = null; // { slot, startX, startY, moved }
+    let hoverCell = null;
+
+    let soundOn = true;
     let audioCtx = null;
 
-    // DOM refs
-    const lobbyView = document.getElementById("lobbyView");
-    const waitingView = document.getElementById("waitingView");
-    const gameView = document.getElementById("gameView");
-    const modeBadge = document.getElementById("modeBadge");
-    const lobbyError = document.getElementById("lobbyError");
-    const waitingStatus = document.getElementById("waitingStatus");
-    const displayRoomCode = document.getElementById("displayRoomCode");
-    const gameStatus = document.getElementById("gameStatus");
     const boardEl = document.getElementById("board");
-    const rematchBtn = document.getElementById("rematchBtn");
-    const joinCodeInput = document.getElementById("joinCodeInput");
-    const myNameInput = document.getElementById("myNameInput");
-    const localXInput = document.getElementById("localXInput");
-    const localOInput = document.getElementById("localOInput");
-    const soundToggleBtn = document.getElementById("soundToggleBtn");
+    const dockEl = document.getElementById("dock");
+    const dragGhostEl = document.getElementById("dragGhost");
+    const scoreVal = document.getElementById("scoreVal");
+    const comboVal = document.getElementById("comboVal");
+    const bestVal = document.getElementById("bestVal");
+    const statusBar = document.getElementById("statusBar");
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const finalSummary = document.getElementById("finalSummary");
+    const soundBtn = document.getElementById("soundBtn");
 
-    function getAudioContext() {
-      if (!soundEnabled) return null;
+    function getCtx() {
+      if (!soundOn) return null;
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
       if (!audioCtx) audioCtx = new Ctx();
@@ -407,348 +328,386 @@
       return audioCtx;
     }
 
-    function playTone(freq, duration, type = "sine", delay = 0, gainPeak = 0.14) {
-      const ctx = getAudioContext();
+    function playTone(freq, dur, type = "sine", delay = 0, vol = 0.13) {
+      const ctx = getCtx();
       if (!ctx) return;
-
-      const start = ctx.currentTime + delay;
+      const t = ctx.currentTime + delay;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(gainPeak, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
-
-      osc.start(start);
-      osc.stop(start + duration + 0.02);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
     }
 
-    function soundMove(sym) {
-      if (sym === "X") {
-        playTone(520, 0.09, "triangle", 0, 0.14);
-      } else {
-        playTone(390, 0.09, "sine", 0, 0.14);
+    function soundPlace() { playTone(340, 0.08, "triangle", 0, 0.12); }
+    function soundClear(linesCount, comboCount) {
+      const base = 440 + Math.min(comboCount, 6) * 45;
+      for (let i = 0; i < Math.min(linesCount + 1, 4); i++) {
+        playTone(base * (1 + i * 0.15), 0.14, "triangle", i * 0.07, 0.15);
       }
     }
-
-    function soundWin() {
-      playTone(523.25, 0.14, "triangle", 0, 0.16);
-      playTone(659.25, 0.14, "triangle", 0.11, 0.16);
-      playTone(783.99, 0.28, "triangle", 0.22, 0.18);
-    }
-
-    function soundDraw() {
-      playTone(360, 0.15, "sine", 0, 0.12);
-      playTone(300, 0.22, "sine", 0.14, 0.12);
+    function soundGameOver() {
+      playTone(250, 0.18, "sawtooth", 0, 0.12);
+      playTone(175, 0.28, "sawtooth", 0.14, 0.12);
     }
 
     function toggleSound() {
-      soundEnabled = !soundEnabled;
-      soundToggleBtn.textContent = soundEnabled ? "🔊 Sound On" : "🔇 Muted";
-      if (soundEnabled) playTone(580, 0.08, "triangle", 0, 0.12);
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? "🔊 Sound" : "🔇 Muted";
+      if (soundOn) playTone(540, 0.08, "triangle", 0, 0.11);
     }
 
-    function cleanName(raw, fallback) {
-      const trimmed = (raw || "").trim().replace(/\s+/g, " ");
-      return trimmed ? trimmed.slice(0, 16) : fallback;
-    }
-
-    function showView(name) {
-      lobbyView.classList.toggle("hidden", name !== "lobby");
-      waitingView.classList.toggle("hidden", name !== "waiting");
-      gameView.classList.toggle("hidden", name !== "game");
-      lobbyError.classList.add("hidden");
-    }
-
-    function showLobbyError(msg) {
-      lobbyError.textContent = msg;
-      lobbyError.classList.remove("hidden");
-      document.getElementById("createBtn").disabled = false;
-      document.getElementById("joinBtn").disabled = false;
-    }
-
-    function randomCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let out = "";
-      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
-    }
-
-    function copyRoomCode() {
-      navigator.clipboard?.writeText(roomCode).then(() => {
-        waitingStatus.textContent = "Code copied! Waiting for friend to join...";
-      });
-    }
-
-    function cleanupPeer() {
-      if (conn) { conn.close(); conn = null; }
-      if (peer) { peer.destroy(); peer = null; }
-    }
-
-    // ---------- ONLINE: CREATE ROOM (HOST = X) ----------
-    function createRoom() {
-      getAudioContext();
-      cleanupPeer();
-      mode = "online";
-      mySymbol = "X";
-      roomCode = randomCode();
-      playerNames = {
-        X: cleanName(myNameInput.value, "Host (X)"),
-        O: "Friend (O)"
+    function randomPiece() {
+      return {
+        matrix: SHAPES[Math.floor(Math.random() * SHAPES.length)],
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]
       };
-
-      document.getElementById("createBtn").disabled = true;
-      displayRoomCode.textContent = roomCode;
-      waitingStatus.textContent = "Opening room...";
-      modeBadge.textContent = "Host (X)";
-      showView("waiting");
-
-      peer = new Peer(PEER_PREFIX + roomCode);
-
-      peer.on("open", () => {
-        waitingStatus.textContent = "Room ready! Waiting for friend to join...";
-      });
-
-      peer.on("connection", (incoming) => {
-        if (conn) { incoming.close(); return; }
-        conn = incoming;
-        setupConnection();
-        conn.on("open", () => {
-          conn.send({ type: "hello", name: playerNames.X });
-        });
-        resetMatchState(true);
-        showView("game");
-        updateUI();
-      });
-
-      peer.on("error", (err) => {
-        if (err.type === "unavailable-id") {
-          createRoom();
-        } else {
-          showView("lobby");
-          modeBadge.textContent = "Lobby";
-          showLobbyError("Connection error: " + err.type);
-        }
-      });
     }
 
-    // ---------- ONLINE: JOIN ROOM (GUEST = O) ----------
-    function joinRoom() {
-      const code = joinCodeInput.value.trim().toUpperCase();
-      if (code.length < 4) {
-        showLobbyError("Please enter the 6-character room code.");
+    function dealHand() {
+      hand = [randomPiece(), randomPiece(), randomPiece()];
+      selectedSlot = null;
+    }
+
+    function canPlaceAt(matrix, startR, startC) {
+      const rows = matrix.length;
+      const cols = matrix[0].length;
+      if (startR < 0 || startC < 0 || startR + rows > SIZE || startC + cols > SIZE) return false;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (matrix[r][c] && board[startR + r][startC + c] !== null) return false;
+        }
+      }
+      return true;
+    }
+
+    function canPlaceAnywhere(piece) {
+      if (!piece) return false;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (canPlaceAt(piece.matrix, r, c)) return true;
+        }
+      }
+      return false;
+    }
+
+    function hasAnyMove() { return hand.some(p => p && canPlaceAnywhere(p)); }
+
+    function getCompletedLines(tempBoard) {
+      const fullRows = [];
+      const fullCols = [];
+      for (let r = 0; r < SIZE; r++) {
+        if (tempBoard[r].every(cell => cell !== null)) fullRows.push(r);
+      }
+      for (let c = 0; c < SIZE; c++) {
+        let ok = true;
+        for (let r = 0; r < SIZE; r++) {
+          if (tempBoard[r][c] === null) { ok = false; break; }
+        }
+        if (ok) fullCols.push(c);
+      }
+      return { fullRows, fullCols };
+    }
+
+    function updateHud() {
+      scoreVal.textContent = score;
+      comboVal.textContent = `${combo}x`;
+      if (score > best) {
+        best = score;
+        localStorage.setItem("gridforge_best", String(best));
+      }
+      bestVal.textContent = best;
+    }
+
+    function setStatus(msg, cls = "") {
+      statusBar.textContent = msg;
+      statusBar.className = "status-bar" + (cls ? " " + cls : "");
+    }
+
+    function buildBoardDom() {
+      boardEl.innerHTML = "";
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.addEventListener("mouseenter", () => {
+            if (!dragState && selectedSlot !== null && !gameOver && !busy) {
+              hoverCell = { r, c };
+              renderBoardPreview();
+            }
+          });
+          cell.addEventListener("mouseleave", () => {
+            if (!dragState) {
+              hoverCell = null;
+              renderBoardPreview();
+            }
+          });
+          cell.addEventListener("click", () => {
+            if (gameOver || busy || dragState) return;
+            if (selectedSlot !== null && hand[selectedSlot]) {
+              tryPlacePiece(selectedSlot, r, c);
+            }
+          });
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function renderBoard(clearSet = new Set()) {
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cell = boardEl.children[r * SIZE + c];
+          const color = board[r][c];
+          cell.className = "cell";
+          cell.style.background = "";
+          if (color) {
+            cell.classList.add("filled");
+            cell.style.background = color;
+          }
+          if (clearSet.has(`${r},${c}`)) cell.classList.add("clearing");
+        }
+      }
+      renderBoardPreview();
+    }
+
+    function renderBoardPreview() {
+      boardEl.querySelectorAll(".cell").forEach(el => {
+        el.classList.remove("preview-valid", "preview-line", "preview-invalid");
+      });
+
+      const activeSlot = dragState && dragState.moved ? dragState.slot : selectedSlot;
+      if (activeSlot === null || !hand[activeSlot] || !hoverCell || gameOver || busy) return;
+
+      const piece = hand[activeSlot];
+      const startR = hoverCell.r - Math.floor(piece.matrix.length / 2);
+      const startC = hoverCell.c - Math.floor(piece.matrix[0].length / 2);
+      const valid = canPlaceAt(piece.matrix, startR, startC);
+
+      const coords = [];
+      for (let r = 0; r < piece.matrix.length; r++) {
+        for (let c = 0; c < piece.matrix[0].length; c++) {
+          if (piece.matrix[r][c]) {
+            const br = startR + r, bc = startC + c;
+            if (br >= 0 && br < SIZE && bc >= 0 && bc < SIZE) coords.push([br, bc]);
+          }
+        }
+      }
+
+      if (!valid) {
+        coords.forEach(([br, bc]) => boardEl.children[br * SIZE + bc].classList.add("preview-invalid"));
         return;
       }
 
-      getAudioContext();
-      cleanupPeer();
-      mode = "online";
-      mySymbol = "O";
-      roomCode = code;
-      playerNames = {
-        X: "Host (X)",
-        O: cleanName(myNameInput.value, "Guest (O)")
-      };
+      const sim = board.map(row => [...row]);
+      coords.forEach(([br, bc]) => { sim[br][bc] = piece.color; });
+      const { fullRows, fullCols } = getCompletedLines(sim);
+      const lineSet = new Set();
+      fullRows.forEach(r => { for (let c = 0; c < SIZE; c++) lineSet.add(`${r},${c}`); });
+      fullCols.forEach(c => { for (let r = 0; r < SIZE; r++) lineSet.add(`${r},${c}`); });
 
-      document.getElementById("joinBtn").disabled = true;
-      lobbyError.classList.add("hidden");
-      modeBadge.textContent = "Guest (O)";
+      coords.forEach(([br, bc]) => {
+        boardEl.children[br * SIZE + bc].classList.add(lineSet.has(`${br},${bc}`) ? "preview-line" : "preview-valid");
+      });
+    }
 
-      peer = new Peer();
-
-      peer.on("open", () => {
-        conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
-        const timeout = setTimeout(() => {
-          if (!conn || !conn.open) {
-            cleanupPeer();
-            showView("lobby");
-            modeBadge.textContent = "Lobby";
-            showLobbyError("Room not found or host is offline. Check the code.");
-          }
-        }, 8000);
-
-        conn.on("open", () => {
-          clearTimeout(timeout);
-          setupConnection();
-          conn.send({ type: "hello", name: playerNames.O });
-          resetMatchState(true);
-          showView("game");
-          updateUI();
+    function buildMiniGrid(piece) {
+      const grid = document.createElement("div");
+      grid.className = "mini-grid";
+      grid.style.gridTemplateColumns = `repeat(${piece.matrix[0].length}, auto)`;
+      piece.matrix.forEach(row => {
+        row.forEach(val => {
+          const sq = document.createElement("div");
+          sq.className = "mini-cell" + (val ? " on" : "");
+          if (val) sq.style.background = piece.color;
+          grid.appendChild(sq);
         });
       });
-
-      peer.on("error", (err) => {
-        showView("lobby");
-        modeBadge.textContent = "Lobby";
-        showLobbyError("Could not join room (" + err.type + ").");
-      });
+      return grid;
     }
 
-    function setupConnection() {
-      conn.on("data", (data) => {
-        if (data.type === "hello" && data.name) {
-          const remoteSym = mySymbol === "X" ? "O" : "X";
-          playerNames[remoteSym] = cleanName(data.name, remoteSym === "X" ? "Player X" : "Player O");
-          updateUI();
-        } else if (data.type === "move") {
-          applyMove(data.index, data.symbol);
-        } else if (data.type === "rematch") {
-          resetMatchState(false);
-          updateUI();
+    function renderDock() {
+      dockEl.innerHTML = "";
+      hand.forEach((piece, idx) => {
+        const slot = document.createElement("div");
+        slot.className = "piece-slot";
+
+        if (!piece) {
+          slot.classList.add("empty");
+          dockEl.appendChild(slot);
+          return;
         }
-      });
 
-      conn.on("close", () => {
-        const friendName = playerNames[mySymbol === "X" ? "O" : "X"];
-        gameStatus.textContent = `${friendName} disconnected.`;
-        gameStatus.classList.add("error");
-        gameOver = true;
-        rematchBtn.classList.add("hidden");
-        renderBoard();
-      });
-    }
+        const playable = !gameOver && !busy && canPlaceAnywhere(piece);
+        if (!playable) slot.classList.add("unplaceable");
+        if (selectedSlot === idx && playable) slot.classList.add("selected");
 
-    // ---------- LOCAL MODE ----------
-    function startLocal() {
-      getAudioContext();
-      cleanupPeer();
-      mode = "local";
-      playerNames = {
-        X: cleanName(localXInput.value, "Player X"),
-        O: cleanName(localOInput.value, "Player O")
-      };
-      modeBadge.textContent = "Local";
-      resetMatchState(true);
-      showView("game");
-      updateUI();
-    }
+        slot.appendChild(buildMiniGrid(piece));
 
-    function leaveGame() {
-      cleanupPeer();
-      mode = "lobby";
-      modeBadge.textContent = "Lobby";
-      document.getElementById("createBtn").disabled = false;
-      document.getElementById("joinBtn").disabled = false;
-      gameStatus.classList.remove("error");
-      showView("lobby");
-    }
+        slot.addEventListener("pointerdown", (e) => {
+          if (!playable || e.button === 2) return;
+          getCtx();
+          dragState = { slot: idx, startX: e.clientX, startY: e.clientY, moved: false };
+        });
 
-    // ---------- GAME LOGIC ----------
-    function resetMatchState(resetScores) {
-      board = Array(9).fill(null);
-      currentTurn = "X";
-      gameOver = false;
-      winLine = [];
-      if (resetScores) scores = { X: 0, O: 0, D: 0 };
-      gameStatus.classList.remove("error");
-      rematchBtn.classList.add("hidden");
-    }
-
-    function handleCellClick(index) {
-      if (gameOver || board[index] !== null) return;
-      if (mode === "online" && currentTurn !== mySymbol) return;
-
-      const sym = currentTurn;
-      applyMove(index, sym);
-      if (mode === "online" && conn && conn.open) {
-        conn.send({ type: "move", index, symbol: sym });
-      }
-    }
-
-    function applyMove(index, sym) {
-      if (board[index] !== null || gameOver) return;
-      board[index] = sym;
-
-      const winningCombo = WIN_LINES.find(line =>
-        line.every(i => board[i] === sym)
-      );
-
-      if (winningCombo) {
-        gameOver = true;
-        winLine = winningCombo;
-        scores[sym]++;
-        rematchBtn.classList.remove("hidden");
-        soundWin();
-      } else if (board.every(cell => cell !== null)) {
-        gameOver = true;
-        scores.D++;
-        rematchBtn.classList.remove("hidden");
-        soundDraw();
-      } else {
-        currentTurn = sym === "X" ? "O" : "X";
-        soundMove(sym);
-      }
-
-      updateUI();
-    }
-
-    function requestRematch() {
-      resetMatchState(false);
-      updateUI();
-      if (mode === "online" && conn && conn.open) {
-        conn.send({ type: "rematch" });
-      }
-    }
-
-    function renderBoard() {
-      boardEl.innerHTML = "";
-      const waitForOpponent = mode === "online" && currentTurn !== mySymbol && !gameOver;
-
-      board.forEach((val, idx) => {
-        const cell = document.createElement("div");
-        cell.className = "cell";
-        if (val) {
-          cell.textContent = val;
-          cell.classList.add("taken", val.toLowerCase());
-        }
-        if (winLine.includes(idx)) cell.classList.add("win");
-        if (gameOver || waitForOpponent) cell.classList.add("disabled");
-        cell.onclick = () => handleCellClick(idx);
-        boardEl.appendChild(cell);
+        dockEl.appendChild(slot);
       });
     }
 
+    function updateHoverFromPoint(x, y) {
+      const rect = boardEl.getBoundingClientRect();
+      if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+        hoverCell = null;
+        renderBoardPreview();
+        return;
+      }
+      const c = Math.min(SIZE - 1, Math.max(0, Math.floor(((x - rect.left) / rect.width) * SIZE)));
+      const r = Math.min(SIZE - 1, Math.max(0, Math.floor(((y - rect.top) / rect.height) * SIZE)));
+      hoverCell = { r, c };
+      renderBoardPreview();
+    }
 
+    document.addEventListener("pointermove", (e) => {
+      if (!dragState || busy) return;
+      const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+      if (!dragState.moved && dist > 8) {
+        dragState.moved = true;
+        selectedSlot = dragState.slot;
+        renderDock();
+        dragGhostEl.innerHTML = "";
+        dragGhostEl.appendChild(buildMiniGrid(hand[dragState.slot]));
+        dragGhostEl.classList.remove("hidden");
+      }
+      if (dragState.moved) {
+        dragGhostEl.style.left = `${e.clientX}px`;
+        dragGhostEl.style.top = `${e.clientY}px`;
+        updateHoverFromPoint(e.clientX, e.clientY);
+      }
+    });
 
-    
-    function updateUI() {
-      document.getElementById("scoreX").textContent = scores.X;
-      document.getElementById("scoreO").textContent = scores.O;
-      document.getElementById("scoreD").textContent = scores.D;
+    document.addEventListener("pointerup", (e) => {
+      if (!dragState) return;
+      const { slot, moved } = dragState;
+      dragState = null;
+      dragGhostEl.classList.add("hidden");
 
-      document.getElementById("labelX").textContent = `${playerNames.X} (X)`;
-      document.getElementById("labelO").textContent = `${playerNames.O} (O)`;
+      if (!moved) {
+        selectedSlot = selectedSlot === slot ? null : slot;
+        hoverCell = null;
+        renderDock();
+        renderBoardPreview();
+        return;
+      }
 
-      if (gameOver) {
-        if (winLine.length) {
-          const winnerSym = board[winLine[0]];
-          const winnerName = playerNames[winnerSym];
-          if (mode === "online") {
-            gameStatus.textContent = winnerSym === mySymbol ? `You (${winnerName}) win!` : `${winnerName} wins!`;
-          } else {
-            gameStatus.textContent = `${winnerName} (${winnerSym}) wins!`;
+      updateHoverFromPoint(e.clientX, e.clientY);
+      if (hoverCell && hand[slot]) {
+        tryPlacePiece(slot, hoverCell.r, hoverCell.c);
+      }
+      hoverCell = null;
+      renderBoardPreview();
+    });
+
+    function tryPlacePiece(slotIdx, centerR, centerC) {
+      const piece = hand[slotIdx];
+      if (!piece || busy) return;
+
+      const startR = centerR - Math.floor(piece.matrix.length / 2);
+      const startC = centerC - Math.floor(piece.matrix[0].length / 2);
+      if (!canPlaceAt(piece.matrix, startR, startC)) {
+        setStatus("Can't place that block there.");
+        return;
+      }
+
+      let blocksPlaced = 0;
+      for (let r = 0; r < piece.matrix.length; r++) {
+        for (let c = 0; c < piece.matrix[0].length; c++) {
+          if (piece.matrix[r][c]) {
+            board[startR + r][startC + c] = piece.color;
+            blocksPlaced++;
           }
-        } else {
-          gameStatus.textContent = "It's a draw!";
-        }
-      } else {
-        const turnName = playerNames[currentTurn];
-        if (mode === "online") {
-          gameStatus.textContent =
-            currentTurn === mySymbol ? `Your turn (${turnName})` : `${turnName}'s turn...`;
-        } else {
-          gameStatus.textContent = `${turnName}'s turn (${currentTurn})`;
         }
       }
 
-      renderBoard();
+      hand[slotIdx] = null;
+      selectedSlot = null;
+      hoverCell = null;
+
+      const { fullRows, fullCols } = getCompletedLines(board);
+      const totalLines = fullRows.length + fullCols.length;
+      const clearSet = new Set();
+      fullRows.forEach(r => { for (let c = 0; c < SIZE; c++) clearSet.add(`${r},${c}`); });
+      fullCols.forEach(c => { for (let r = 0; r < SIZE; r++) clearSet.add(`${r},${c}`); });
+
+      let earned = blocksPlaced * 10;
+
+      if (totalLines > 0) {
+        busy = true;
+        combo++;
+        earned += Math.round(totalLines * 100 * (1 + (totalLines - 1) * 0.5) + (combo - 1) * 50);
+        score += earned;
+        updateHud();
+        soundClear(totalLines, combo);
+        renderBoard(clearSet);
+        renderDock();
+        setStatus(`Cleared ${totalLines} ${totalLines === 1 ? "line" : "lines"}! +${earned} pts (${combo}x combo)`, "combo");
+
+        setTimeout(() => {
+          clearSet.forEach(key => {
+            const [r, c] = key.split(",").map(Number);
+            board[r][c] = null;
+          });
+          busy = false;
+          afterPieceTurn();
+        }, 220);
+      } else {
+        combo = 0;
+        score += earned;
+        updateHud();
+        soundPlace();
+        setStatus(`+${earned} pts`);
+        afterPieceTurn();
+      }
     }
+
+    function afterPieceTurn() {
+      if (hand.every(p => p === null)) dealHand();
+      renderBoard();
+      renderDock();
+
+      if (!hasAnyMove()) {
+        gameOver = true;
+        soundGameOver();
+        finalSummary.textContent = `Final Score: ${score} · Best: ${best}`;
+        gameOverOverlay.classList.remove("hidden");
+        setStatus("No valid moves remaining!", "gameover");
+      }
+    }
+
+    function newGame() {
+      getCtx();
+      board = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+      score = 0;
+      combo = 0;
+      gameOver = false;
+      busy = false;
+      dragState = null;
+      hoverCell = null;
+      dragGhostEl.classList.add("hidden");
+      gameOverOverlay.classList.add("hidden");
+      dealHand();
+      updateHud();
+      setStatus("Place blocks to clear full rows or columns.");
+      renderBoard();
+      renderDock();
+    }
+
+    buildBoardDom();
+    newGame();
   </script>
 </body>
 </html>
