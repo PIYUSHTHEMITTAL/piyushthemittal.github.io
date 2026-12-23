@@ -8,7 +8,7 @@
     :root {
       --bg:#0f172a; --card:#1e293b; --cell:#0f172a; --border:#334155;
       --text:#f8fafc; --muted:#94a3b8; --x:#38bdf8; --o:#f472b6;
-      --win-bg:#14532d; --win-border:#22c55e; --accent:#6366f1; --danger:#ef4444;
+      --win-bg:#14532d; --win-border:#22c55e; --accent:#6366f1;
     }
     * { box-sizing:border-box; margin:0; padding:0; }
     body {
@@ -42,47 +42,4 @@
     }
     .status.err { background:rgba(239,68,68,.15); border-color:rgba(239,68,68,.45); color:#fca5a5; }
     .room-code { font-size:1.8rem; font-weight:800; letter-spacing:4px; text-align:center; color:var(--x); margin:8px 0 12px; }
-    .scores { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; text-align:center; }
-    .box { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:8px; }
-    .board { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
-    .cell {
-      aspect-ratio:1/1; background:var(--cell); border:1px solid var(--border); border-radius:14px;
-      font-size:2.6rem; font-weight:800; display:flex; align-items:center; justify-content:center; cursor:pointer;
-    }
-    .cell.x { color:var(--x); } .cell.o { color:var(--o); }
-    .cell.win { background:var(--win-bg); border-color:var(--win-border); }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <h1>ZeroKata</h1>
-    <p class="sub">Cloud-synced online rooms, AI, or Pass &amp; Play</p>
-
-    <div id="lobby">
-      <div id="errBox" class="status err hidden"></div>
-      <label for="nameInput">Your Name</label>
-      <input id="nameInput" maxlength="16" placeholder="Piyush" />
-      <button class="btn" onclick="createRoom()">Create Online Room</button>
-      <div class="row">
-        <input id="codeInput" maxlength="6" placeholder="CODE" />
-        <button class="btn" style="width:auto;padding:0 18px;margin-bottom:0" onclick="joinRoom()">Join</button>
-      </div>
-      <button class="btn sec" onclick="startLocal('ai')">Play vs Smart AI (Instant)</button>
-      <button class="btn sec" onclick="startLocal('local')">Pass &amp; Play (2 Players)</button>
-    </div>
-
-    <div id="waiting" class="hidden">
-      <div class="status">Share this room code with your friend</div>
-      <div class="room-code" id="roomDisplay">------</div>
-      <button class="btn danger" onclick="leave()">Cancel</button>
-    </div>
-
-    <div id="game" class="hidden">
-      <div class="status" id="gStatus">Ready</div>
-      <div class="scores">
-        <div class="box"><div id="lblX">X</div><strong id="scX">0</strong></div>
-        <div class="box"><div>Draws</div><strong id="scD">0</strong></div>
-        <div class="box"><div id="lblO">O</div><strong id="scO">0</strong></div>
-      </div>
-      <div class="board" id="board"></div>
-      <button class="btn hidden" id="rematchBtn" onclick="rematch()">Play Again</button>
+    .scores { display:grid; grid-template-columns:repeat(3,1fr); gap:8px
